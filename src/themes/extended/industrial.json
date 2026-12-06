@@ -1,0 +1,33 @@
+{
+  "id": "industrial",
+  "tier": "extended",
+  "order": 18,
+  "group": "industry",
+  "label": { "zh-CN": "工业硬核", "en": "Industrial" },
+  "note": "黑黄警示配色、粗描边、等宽数字，像设备铭牌一样结实",
+  "use_for": "强调「一步一个脚印、有据可查」，适合理科氛围",
+  "fonts": { "display": "Noto Sans SC", "body": "Noto Sans SC" },
+  "tokens": {
+    "paper": "#1A1A1A",
+    "ink": "#F5F5F0",
+    "muted": "#A8A8A0",
+    "accent": "#F0B300",
+    "accent_soft": "#2A2A26",
+    "accent_on": "#1A1A1A",
+    "line": "#3A3A36",
+    "radius": "2px",
+    "rule": "solid",
+    "header_style": "chevron"
+  },
+  "decor": ["chevron"],
+  "type": {
+    "body_pt": 10.4,
+    "headline_pt": 15.5,
+    "poster_headline_px": 74,
+    "line_height": 1.62,
+    "display_weight": 600,
+    "num_weight": 600,
+    "title_tracking": 0.02
+  },
+  "image_treatment": "vignette"
+}

@@ -1,0 +1,32 @@
+{
+  "id": "plain",
+  "tier": "default",
+  "order": 2,
+  "label": { "zh-CN": "简约", "en": "Plain" },
+  "note": "纸白底、墨黑字，只靠字重和留白分层，没有任何装饰",
+  "use_for": "不希望报告抢孩子风头的场合，或老师自己要打印归档时",
+  "fonts": { "display": "Noto Sans SC", "body": "Noto Sans SC" },
+  "tokens": {
+    "paper": "#FDFCFA",
+    "ink": "#1A1A1A",
+    "muted": "#6B6B6B",
+    "accent": "#1A1A1A",
+    "accent_soft": "#F0EEEA",
+    "accent_on": "#FDFCFA",
+    "line": "#E2DFD9",
+    "radius": "0px",
+    "rule": "solid",
+    "header_style": "plain"
+  },
+  "decor": [],
+  "type": {
+    "body_pt": 10.5,
+    "headline_pt": 15,
+    "poster_headline_px": 74,
+    "line_height": 1.7,
+    "display_weight": 500,
+    "num_weight": 500,
+    "title_tracking": 0
+  },
+  "image_treatment": "none"
+}

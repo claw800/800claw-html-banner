@@ -1,0 +1,33 @@
+{
+  "id": "business",
+  "tier": "extended",
+  "order": 19,
+  "group": "industry",
+  "label": { "zh-CN": "商务专业", "en": "Business" },
+  "note": "深蓝灰白、细网格、数据感强，克制而正式",
+  "use_for": "家长是企业管理者，或需要显得「像份正规报告」时",
+  "fonts": { "display": "Noto Sans SC", "body": "Noto Sans SC" },
+  "tokens": {
+    "paper": "#F7F8FA",
+    "ink": "#16202E",
+    "muted": "#5A6B7C",
+    "accent": "#1F4E79",
+    "accent_soft": "#E8EEF5",
+    "accent_on": "#FFFFFF",
+    "line": "#DCE3EB",
+    "radius": "4px",
+    "rule": "solid",
+    "header_style": "grid"
+  },
+  "decor": ["grid-bg"],
+  "type": {
+    "body_pt": 10.2,
+    "headline_pt": 14.5,
+    "poster_headline_px": 70,
+    "line_height": 1.62,
+    "display_weight": 600,
+    "num_weight": 600,
+    "title_tracking": 0.01
+  },
+  "image_treatment": "vignette"
+}

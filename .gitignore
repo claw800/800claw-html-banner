@@ -1,0 +1,7 @@
+node_modules
+dist
+.fit-shots
+.DS_Store
+*.local
+vite-out.log
+vite-err.log

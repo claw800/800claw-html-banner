@@ -1,0 +1,32 @@
+{
+  "id": "warm",
+  "tier": "default",
+  "order": 1,
+  "label": { "zh-CN": "温暖", "en": "Warm" },
+  "note": "琥珀主色配暖白纸面，标题用圆润体，观感亲近不生硬",
+  "use_for": "第一次给家长发周报，或孩子年纪偏小的时候（默认主题）",
+  "fonts": { "display": "HarmonyOS Sans SC", "body": "HarmonyOS Sans SC" },
+  "tokens": {
+    "paper": "#FFFDF9",
+    "ink": "#2B2318",
+    "muted": "#7A6A56",
+    "accent": "#C74600",
+    "accent_soft": "#FFF1E4",
+    "accent_on": "#FFFFFF",
+    "line": "#F0E4D6",
+    "radius": "16px",
+    "rule": "solid",
+    "header_style": "bar"
+  },
+  "decor": [],
+  "type": {
+    "body_pt": 10.5,
+    "headline_pt": 15,
+    "poster_headline_px": 76,
+    "line_height": 1.68,
+    "display_weight": 500,
+    "num_weight": 500,
+    "title_tracking": 0
+  },
+  "image_treatment": "paper"
+}

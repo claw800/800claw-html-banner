@@ -1,0 +1,32 @@
+{
+  "id": "tech",
+  "tier": "default",
+  "order": 5,
+  "label": { "zh-CN": "科技", "en": "Tech" },
+  "note": "深蓝底配青蓝细线网格，数字块用等宽感排版，强调记录严谨",
+  "use_for": "家长关心「有没有体系、有没有数据」时",
+  "fonts": { "display": "Noto Sans SC", "body": "Noto Sans SC" },
+  "tokens": {
+    "paper": "#0B1A2E",
+    "ink": "#E8F1FF",
+    "muted": "#93AECD",
+    "accent": "#4DB8FF",
+    "accent_soft": "#13294A",
+    "accent_on": "#04121F",
+    "line": "#1E3A5C",
+    "radius": "10px",
+    "rule": "hairline",
+    "header_style": "grid"
+  },
+  "decor": ["grid-bg", "glow-line"],
+  "type": {
+    "body_pt": 10.5,
+    "headline_pt": 15,
+    "poster_headline_px": 74,
+    "line_height": 1.66,
+    "display_weight": 600,
+    "num_weight": 600,
+    "title_tracking": 0.02
+  },
+  "image_treatment": "vignette"
+}

@@ -1,0 +1,39 @@
+{
+  "name": "800claw-html-banner",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Poster generator: 20 layouts x 20 themes x 65 canvas presets.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "validate:themes": "node scripts/validate-themes.mjs",
+    "check:fit": "node scripts/check-fit.mjs",
+    "check:print": "node scripts/check-print.mjs",
+    "check:editor": "node scripts/check-editor.mjs",
+    "check:rail": "node scripts/check-rail.mjs",
+    "check:dialogs": "node scripts/check-dialogs.mjs",
+    "check:images": "node scripts/check-images.mjs",
+    "check:headline": "node scripts/check-headline.mjs",
+    "check:colors": "node scripts/check-colors.mjs",
+    "check:plain": "node scripts/check-plain.mjs",
+    "check:export": "node scripts/check-export.mjs",
+    "sheet": "node scripts/sheet.mjs",
+    "sheet:themes": "node scripts/sheet-themes.mjs",
+    "spike:export": "node scripts/spike-export.mjs",
+    "verify:dist": "node scripts/verify-dist.mjs",
+    "export": "node scripts/export.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11",
+    "vite-plugin-singlefile": "^2.0.3",
+    "vitest": "^2.1.8"
+  },
+  "dependencies": {
+    "modern-screenshot": "^4.6.0"
+  }
+}

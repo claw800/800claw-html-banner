@@ -1,0 +1,33 @@
+{
+  "id": "memphis",
+  "tier": "extended",
+  "order": 11,
+  "group": "visual",
+  "label": { "zh-CN": "孟菲斯", "en": "Memphis" },
+  "note": "高饱和几何块、粗描边、撞色，活泼但不幼稚",
+  "use_for": "活动周、运动会周，或想让群消息一眼跳出来",
+  "fonts": { "display": "Noto Sans SC", "body": "Noto Sans SC" },
+  "tokens": {
+    "paper": "#FFFDF4",
+    "ink": "#141414",
+    "muted": "#5C5C5C",
+    "accent": "#1E5AC4",
+    "accent_soft": "#E7EEFB",
+    "accent_on": "#FFFFFF",
+    "line": "#141414",
+    "radius": "0px",
+    "rule": "solid",
+    "header_style": "chevron"
+  },
+  "decor": ["sticker", "chevron"],
+  "type": {
+    "body_pt": 10.4,
+    "headline_pt": 16,
+    "poster_headline_px": 80,
+    "line_height": 1.64,
+    "display_weight": 600,
+    "num_weight": 600,
+    "title_tracking": 0
+  },
+  "image_treatment": "none"
+}

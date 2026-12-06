@@ -1,0 +1,32 @@
+{
+  "id": "fresh",
+  "tier": "default",
+  "order": 3,
+  "label": { "zh-CN": "清爽", "en": "Fresh" },
+  "note": "薄荷青绿配大量留白，细横线分隔，读起来轻快",
+  "use_for": "内容偏多的一周，需要让版面透气",
+  "fonts": { "display": "Noto Sans SC", "body": "Noto Sans SC" },
+  "tokens": {
+    "paper": "#FFFFFF",
+    "ink": "#1B3330",
+    "muted": "#5F7C78",
+    "accent": "#0E9F8A",
+    "accent_soft": "#E6F7F4",
+    "accent_on": "#FFFFFF",
+    "line": "#DCEDEA",
+    "radius": "8px",
+    "rule": "hairline",
+    "header_style": "rule"
+  },
+  "decor": [],
+  "type": {
+    "body_pt": 10.5,
+    "headline_pt": 15,
+    "poster_headline_px": 74,
+    "line_height": 1.75,
+    "display_weight": 500,
+    "num_weight": 500,
+    "title_tracking": 0.01
+  },
+  "image_treatment": "none"
+}

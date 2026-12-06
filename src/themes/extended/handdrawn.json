@@ -1,0 +1,33 @@
+{
+  "id": "handdrawn",
+  "tier": "extended",
+  "order": 7,
+  "group": "visual",
+  "label": { "zh-CN": "手绘插画", "en": "Handdrawn" },
+  "note": "便签纸质感、轻微倾斜、手绘风分隔线，圆润体通排",
+  "use_for": "低年级、亲子氛围，或想在群里显得有温度",
+  "fonts": { "display": "HarmonyOS Sans SC", "body": "HarmonyOS Sans SC" },
+  "tokens": {
+    "paper": "#FFFDF6",
+    "ink": "#3A3226",
+    "muted": "#7C7362",
+    "accent": "#C96A2B",
+    "accent_soft": "#FBEEE0",
+    "accent_on": "#FFFFFF",
+    "line": "#E8DFCC",
+    "radius": "12px",
+    "rule": "dashed",
+    "header_style": "sticker"
+  },
+  "decor": ["tape", "tilt", "dashed-rule", "watercolor-wash"],
+  "type": {
+    "body_pt": 10.8,
+    "headline_pt": 16,
+    "poster_headline_px": 80,
+    "line_height": 1.78,
+    "display_weight": 500,
+    "num_weight": 500,
+    "title_tracking": 0
+  },
+  "image_treatment": "paper"
+}

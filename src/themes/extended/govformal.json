@@ -1,0 +1,33 @@
+{
+  "id": "govformal",
+  "tier": "extended",
+  "order": 20,
+  "group": "industry",
+  "label": { "zh-CN": "党建政务", "en": "Formal" },
+  "note": "红金主色、庄重对称、宋体正文、顶部飘带，正式感最强",
+  "use_for": "家长在机关事业单位，或校区需要偏正式的书面材料",
+  "fonts": { "display": "Noto Serif SC", "body": "Noto Serif SC" },
+  "tokens": {
+    "paper": "#FFFCF7",
+    "ink": "#241C18",
+    "muted": "#6B5B50",
+    "accent": "#9E1B1B",
+    "accent_soft": "#F8E9E4",
+    "accent_on": "#FFFFFF",
+    "line": "#E8DAD0",
+    "radius": "0px",
+    "rule": "solid",
+    "header_style": "ribbon"
+  },
+  "decor": ["ribbon"],
+  "type": {
+    "body_pt": 11,
+    "headline_pt": 16,
+    "poster_headline_px": 78,
+    "line_height": 1.8,
+    "display_weight": 500,
+    "num_weight": 500,
+    "title_tracking": 0.04
+  },
+  "image_treatment": "paper"
+}

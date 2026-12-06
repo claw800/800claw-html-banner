@@ -1,0 +1,33 @@
+{
+  "id": "medical",
+  "tier": "extended",
+  "order": 17,
+  "group": "industry",
+  "label": { "zh-CN": "医疗洁净", "en": "Medical" },
+  "note": "白底浅蓝、大圆角卡片、层级清晰，观感干净可信",
+  "use_for": "家长对卫生与秩序敏感，或孩子有健康相关的坚持",
+  "fonts": { "display": "Noto Sans SC", "body": "Noto Sans SC" },
+  "tokens": {
+    "paper": "#FFFFFF",
+    "ink": "#1C3038",
+    "muted": "#607A85",
+    "accent": "#127C9E",
+    "accent_soft": "#E6F4F9",
+    "accent_on": "#FFFFFF",
+    "line": "#DDEDF3",
+    "radius": "18px",
+    "rule": "hairline",
+    "header_style": "bar"
+  },
+  "decor": [],
+  "type": {
+    "body_pt": 10.5,
+    "headline_pt": 15,
+    "poster_headline_px": 74,
+    "line_height": 1.7,
+    "display_weight": 600,
+    "num_weight": 600,
+    "title_tracking": 0.01
+  },
+  "image_treatment": "none"
+}

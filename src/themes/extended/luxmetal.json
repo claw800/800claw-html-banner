@@ -1,0 +1,33 @@
+{
+  "id": "luxmetal",
+  "tier": "extended",
+  "order": 16,
+  "group": "visual",
+  "label": { "zh-CN": "轻奢金属", "en": "Luxe Metal" },
+  "note": "近黑底配香槟金、细衬线标题、微弱光泽渐变",
+  "use_for": "想把一周记录做成「一份礼物」的场合，如生日周、结课周",
+  "fonts": { "display": "Noto Serif SC", "body": "Noto Serif SC" },
+  "tokens": {
+    "paper": "#12100E",
+    "ink": "#F3ECE0",
+    "muted": "#A99C88",
+    "accent": "#C8A96A",
+    "accent_soft": "#201C17",
+    "accent_on": "#12100E",
+    "line": "#332C23",
+    "radius": "4px",
+    "rule": "hairline",
+    "header_style": "seal"
+  },
+  "decor": ["metal-sheen"],
+  "type": {
+    "body_pt": 10.5,
+    "headline_pt": 15.5,
+    "poster_headline_px": 78,
+    "line_height": 1.72,
+    "display_weight": 500,
+    "num_weight": 500,
+    "title_tracking": 0.04
+  },
+  "image_treatment": "vignette"
+}

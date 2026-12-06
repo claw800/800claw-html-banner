@@ -1,0 +1,33 @@
+{
+  "id": "luxegray",
+  "tier": "extended",
+  "order": 15,
+  "group": "visual",
+  "label": { "zh-CN": "极简高级灰", "en": "Luxe Gray" },
+  "note": "低饱和灰阶、极细字重、超大留白，安静到几乎不打扰",
+  "use_for": "不想要任何情绪色彩，只想让事实自己说话",
+  "fonts": { "display": "Noto Sans SC", "body": "Noto Sans SC" },
+  "tokens": {
+    "paper": "#F4F4F2",
+    "ink": "#2A2A2A",
+    "muted": "#8A8A88",
+    "accent": "#4A4A48",
+    "accent_soft": "#E8E8E5",
+    "accent_on": "#FFFFFF",
+    "line": "#DDDDD9",
+    "radius": "0px",
+    "rule": "hairline",
+    "header_style": "plain"
+  },
+  "decor": [],
+  "type": {
+    "body_pt": 10,
+    "headline_pt": 14,
+    "poster_headline_px": 72,
+    "line_height": 1.82,
+    "display_weight": 600,
+    "num_weight": 600,
+    "title_tracking": 0.05
+  },
+  "image_treatment": "none"
+}

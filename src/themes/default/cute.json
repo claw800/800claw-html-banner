@@ -1,0 +1,32 @@
+{
+  "id": "cute",
+  "tier": "default",
+  "order": 4,
+  "label": { "zh-CN": "可爱", "en": "Cute" },
+  "note": "圆角卡片、贴纸标签、糖果粉点缀，圆润体通排",
+  "use_for": "低年级孩子，或想在群里显得轻松活泼一点",
+  "fonts": { "display": "HarmonyOS Sans SC", "body": "HarmonyOS Sans SC" },
+  "tokens": {
+    "paper": "#FFFAF5",
+    "ink": "#3D2E3A",
+    "muted": "#8A7382",
+    "accent": "#F0609B",
+    "accent_soft": "#FFE8F1",
+    "accent_on": "#FFFFFF",
+    "line": "#F5DDE7",
+    "radius": "22px",
+    "rule": "dashed",
+    "header_style": "sticker"
+  },
+  "decor": ["sticker", "dashed-rule"],
+  "type": {
+    "body_pt": 10.5,
+    "headline_pt": 15.5,
+    "poster_headline_px": 78,
+    "line_height": 1.72,
+    "display_weight": 500,
+    "num_weight": 500,
+    "title_tracking": 0
+  },
+  "image_treatment": "paper"
+}

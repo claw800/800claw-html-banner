@@ -1,0 +1,33 @@
+{
+  "id": "magazine",
+  "tier": "extended",
+  "order": 14,
+  "group": "visual",
+  "label": { "zh-CN": "杂志编辑", "en": "Magazine" },
+  "note": "超大宋体标题、分栏正文、编号小节、大量留白，像一本刊物",
+  "use_for": "想强调「这一周值得被记录」，适合内容扎实的那一周",
+  "fonts": { "display": "Noto Serif SC", "body": "Noto Sans SC" },
+  "tokens": {
+    "paper": "#F5F3EF",
+    "ink": "#111111",
+    "muted": "#6A6560",
+    "accent": "#8C1D1D",
+    "accent_soft": "#EDE7E2",
+    "accent_on": "#FFFFFF",
+    "line": "#D9D4CC",
+    "radius": "0px",
+    "rule": "hairline",
+    "header_style": "magazine"
+  },
+  "decor": ["paper-grain"],
+  "type": {
+    "body_pt": 10.2,
+    "headline_pt": 17,
+    "poster_headline_px": 88,
+    "line_height": 1.66,
+    "display_weight": 500,
+    "num_weight": 500,
+    "title_tracking": 0.04
+  },
+  "image_treatment": "paper"
+}

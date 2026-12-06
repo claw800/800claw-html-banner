@@ -1,0 +1,33 @@
+{
+  "id": "retro",
+  "tier": "extended",
+  "order": 10,
+  "group": "visual",
+  "label": { "zh-CN": "复古怀旧", "en": "Retro" },
+  "note": "暖黄褪色纸面、胶片颗粒、宋体标题，像旧报纸剪下来的",
+  "use_for": "学期回顾、或想强调「时间流逝」的记录感",
+  "fonts": { "display": "Noto Serif SC", "body": "Noto Serif SC" },
+  "tokens": {
+    "paper": "#F4EADA",
+    "ink": "#2B2419",
+    "muted": "#726550",
+    "accent": "#96602F",
+    "accent_soft": "#EDE0CC",
+    "accent_on": "#FFFFFF",
+    "line": "#DCCDB4",
+    "radius": "3px",
+    "rule": "solid",
+    "header_style": "rule"
+  },
+  "decor": ["paper-grain", "halftone"],
+  "type": {
+    "body_pt": 10.6,
+    "headline_pt": 15.5,
+    "poster_headline_px": 78,
+    "line_height": 1.74,
+    "display_weight": 500,
+    "num_weight": 500,
+    "title_tracking": 0.02
+  },
+  "image_treatment": "paper"
+}

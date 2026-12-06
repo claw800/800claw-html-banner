@@ -1,0 +1,33 @@
+{
+  "id": "pixel",
+  "tier": "extended",
+  "order": 12,
+  "group": "visual",
+  "label": { "zh-CN": "像素蒸汽波", "en": "Pixel" },
+  "note": "像素网格、渐变黄昏色、方角块面，复古电子游戏感",
+  "use_for": "孩子喜欢游戏，或想让报告带点趣味彩蛋",
+  "fonts": { "display": "Noto Sans SC", "body": "Noto Sans SC" },
+  "tokens": {
+    "paper": "#1B1035",
+    "ink": "#F5E9FF",
+    "muted": "#A896C4",
+    "accent": "#FF8AC4",
+    "accent_soft": "#2A1B4D",
+    "accent_on": "#241033",
+    "line": "#352357",
+    "radius": "0px",
+    "rule": "solid",
+    "header_style": "sticker"
+  },
+  "decor": ["pixel-grid", "halftone"],
+  "type": {
+    "body_pt": 10.4,
+    "headline_pt": 15.5,
+    "poster_headline_px": 74,
+    "line_height": 1.66,
+    "display_weight": 600,
+    "num_weight": 600,
+    "title_tracking": 0.03
+  },
+  "image_treatment": "duotone"
+}

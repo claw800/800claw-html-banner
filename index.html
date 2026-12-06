@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>html 海报工具 · 24 版式 × 20 主题 × 65 画幅</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand__mark" aria-hidden="true"></span>
+          <div class="brand__text">
+            <strong>html 海报工具</strong>
+            <span>24 版式 · 20 主题 · 65 画幅</span>
+          </div>
+        </div>
+        <div class="topbar__actions">
+          <div class="topbar__presets">
+            <label class="topbar__preset-label" for="preset-select">预设</label>
+            <select id="preset-select" class="select" aria-label="组合预设"></select>
+          </div>
+          <button id="btn-contact" class="btn btn--ghost" type="button">联系表</button>
+          <button id="btn-import" class="btn btn--ghost" type="button">导入项目</button>
+          <button id="btn-export-json" class="btn btn--ghost" type="button">导出项目</button>
+          <button id="btn-copy" class="btn btn--ghost" type="button">复制图片</button>
+          <button id="btn-export" class="btn btn--primary" type="button">导出 PNG</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="panel panel--left" id="panel-left"></aside>
+        <section class="stage" id="stage"></section>
+        <aside class="panel panel--right" id="panel-right"></aside>
+      </main>
+
+      <div class="drawer" id="drawer" hidden></div>
+      <div class="toast" id="toast" hidden></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

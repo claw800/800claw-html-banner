@@ -1,0 +1,470 @@
+/*
+ * Layout-agnostic poster base.
+ *
+ * Every size that matters comes from CSS variables injected per frame, so a
+ * layout only writes structure and relationship, never absolute px. Zero hex
+ * values live here: all colour arrives through theme tokens.
+ */
+
+.poster {
+  position: relative;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh);
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+  isolation: isolate;
+}
+
+.poster *,
+.poster *::before,
+.poster *::after {
+  box-sizing: border-box;
+}
+
+.poster p {
+  margin: 0;
+}
+
+/* ---------------------------------------------------------------- type roles */
+
+/*
+ * Every text colour reads a role variable (`--c-<role>`) with the original theme
+ * token as the fallback. The fallback is what keeps a poster that never touched
+ * the colour picker pixel-identical: the variable is always set by the renderer,
+ * but if it were missing the CSS would still look right.
+ */
+
+.t-eyebrow {
+  font-size: var(--fs-eyebrow);
+  letter-spacing: 0.08em;
+  color: var(--c-eyebrow, var(--muted));
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.t-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-title);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--title-tracking);
+  line-height: var(--title-lh, 1.08);
+  color: var(--c-title, var(--ink));
+  /* A grown headline wraps; it never scrolls sideways. Capping the width and
+     allowing breaks anywhere keeps a long CJK line inside the column, so the
+     growth pass sees a taller block (a real constraint) rather than a wider one
+     (an artefact). */
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Accent span inside display copy: `[AI]` in the title. */
+.t-accent {
+  color: var(--c-titleAccent, var(--accent));
+}
+
+.t-sub {
+  font-size: var(--fs-sub);
+  line-height: 1.45;
+  color: var(--c-subtitle, var(--ink));
+  font-weight: 400;
+}
+
+.t-body {
+  font-size: var(--fs-body);
+  line-height: var(--lh);
+  color: var(--c-body, var(--muted));
+}
+
+.t-label {
+  font-size: var(--fs-label);
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.t-num {
+  font-family: var(--font-display);
+  font-weight: var(--num-weight);
+  font-size: var(--fs-num);
+  line-height: 1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* CTA is the only saturated block on the page. */
+.t-cta {
+  display: inline-block;
+  background: var(--accent);
+  color: var(--c-cta, var(--accent-on));
+  font-size: var(--fs-cta);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: calc(var(--fs-cta) * 0.5) calc(var(--fs-cta) * 1.15);
+  border-radius: var(--radius);
+  line-height: 1.2;
+}
+
+.t-cta--ghost {
+  background: transparent;
+  color: var(--accent);
+  box-shadow: inset 0 0 0 max(1px, calc(var(--fs-cta) * 0.055)) var(--accent);
+}
+
+/* ---------------------------------------------------------------- hairlines */
+
+.hair {
+  border: 0;
+  border-top: max(1px, calc(var(--fs-body) * 0.03)) solid var(--line);
+  width: 100%;
+}
+
+.hair--strong {
+  border-top-color: var(--ink);
+}
+
+.hair--dashed {
+  border-top-style: dashed;
+}
+
+/* ---------------------------------------------------------------- image wells */
+
+.img-slot {
+  position: relative;
+  overflow: hidden;
+  display: block;
+  isolation: isolate;
+}
+
+.img-slot > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.img-slot--contain > img {
+  object-fit: contain;
+}
+
+.img-slot--empty {
+  background: var(--accent-soft);
+  border: max(1px, calc(var(--fs-body) * 0.035)) dashed var(--line);
+  /* An empty well must look clickable: it is the entry point for adding an image. */
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.img-slot--empty::after {
+  content: attr(data-placeholder);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-label);
+  color: var(--muted);
+  text-align: center;
+  padding: 8%;
+  line-height: 1.4;
+}
+
+.img-slot--empty:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--paper));
+}
+
+/* Logo wells keep aspect ratio and never stretch. */
+.img-slot--logo > img {
+  object-fit: contain;
+}
+
+.img-slot[data-bound='true'] {
+  outline: none;
+}
+
+/* ---------------------------------------------------------------- decor */
+
+.poster::before,
+.poster::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.poster > * {
+  position: relative;
+  z-index: 1;
+}
+
+.has-grid-bg::before {
+  background-image:
+    linear-gradient(to right, var(--line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  background-size: calc(var(--fs-body) * 4) calc(var(--fs-body) * 4);
+  opacity: 0.45;
+}
+
+.has-paper-grain::before {
+  background-image: repeating-radial-gradient(
+    circle at 17% 24%,
+    color-mix(in srgb, var(--ink) 6%, transparent) 0 1px,
+    transparent 1px 3px
+  );
+  opacity: 0.55;
+}
+
+.has-halftone::before {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--ink) 22%, transparent) 1px,
+    transparent 1.2px
+  );
+  background-size: calc(var(--fs-body) * 0.32) calc(var(--fs-body) * 0.32);
+  opacity: 0.5;
+}
+
+.has-pixel-grid::before {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--accent) 18%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--accent) 18%, transparent) 1px, transparent 1px);
+  background-size: calc(var(--fs-body) * 0.9) calc(var(--fs-body) * 0.9);
+  opacity: 0.6;
+}
+
+.has-watercolor-wash::after {
+  background:
+    radial-gradient(
+      46% 38% at 14% 12%,
+      color-mix(in srgb, var(--accent) 16%, transparent),
+      transparent 68%
+    ),
+    radial-gradient(
+      52% 44% at 86% 88%,
+      color-mix(in srgb, var(--accent) 11%, transparent),
+      transparent 70%
+    );
+}
+
+.has-metal-sheen::after {
+  background: linear-gradient(
+    118deg,
+    transparent 8%,
+    color-mix(in srgb, var(--accent) 14%, transparent) 34%,
+    transparent 52%,
+    color-mix(in srgb, var(--accent) 8%, transparent) 74%,
+    transparent 92%
+  );
+}
+
+.has-neon-frame {
+  box-shadow: inset 0 0 0 max(1px, calc(var(--fs-body) * 0.045))
+    color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.has-glow-line .t-title {
+  text-shadow: 0 0 calc(var(--fs-body) * 0.6) color-mix(in srgb, var(--accent) 42%, transparent);
+}
+
+.has-tilt .t-title {
+  transform: rotate(-1.1deg);
+  transform-origin: left center;
+}
+
+.has-sticker .t-title::after {
+  content: '';
+  display: block;
+  width: 22%;
+  height: max(3px, calc(var(--fs-body) * 0.16));
+  margin-top: calc(var(--fs-body) * 0.34);
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.has-chevron .t-title::before {
+  content: '';
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-right: 0.35em;
+  vertical-align: 0.08em;
+  border-left: 0.5em solid var(--accent);
+  border-top: 0.34em solid transparent;
+  border-bottom: 0.34em solid transparent;
+}
+
+.has-ribbon::after {
+  inset: 0 0 auto 0;
+  height: calc(var(--fs-body) * 0.55);
+  background: var(--accent);
+}
+
+.has-seal .sign::before {
+  content: '';
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-right: 0.4em;
+  vertical-align: -0.04em;
+  background: var(--accent);
+  border-radius: 2px;
+}
+
+.has-chalk-texture .t-title,
+.has-chalk-texture .t-num {
+  text-shadow: 0 0 1px color-mix(in srgb, var(--paper) 70%, transparent);
+}
+
+.has-dashed-rule .hair {
+  border-top-style: dashed;
+}
+
+.has-tape .img-slot--product::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--fs-body) * -0.4);
+  left: 50%;
+  width: 38%;
+  height: calc(var(--fs-body) * 0.75);
+  translate: -50% 0;
+  background: color-mix(in srgb, var(--accent) 26%, var(--paper));
+  opacity: 0.85;
+  rotate: -2deg;
+}
+
+/* ---------------------------------------------------------------- price */
+
+.price {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.18em;
+  font-family: var(--font-display);
+  color: var(--c-price, var(--accent));
+  font-weight: var(--num-weight);
+  line-height: 1;
+}
+
+.price__was {
+  font-size: 0.42em;
+  color: var(--c-priceWas, var(--muted));
+  text-decoration: line-through;
+  text-decoration-thickness: max(1px, 0.06em);
+}
+
+/* The currency prefix is set slightly smaller than the figure so the number stays
+   the dominant element, and it carries its own role so it can be recoloured
+   independently of the price. */
+.price__currency {
+  font-size: 0.56em;
+  margin-right: 0.04em;
+  color: var(--c-priceCurrency, currentColor);
+  letter-spacing: 0;
+}
+
+.price__unit {
+  font-size: 0.34em;
+  letter-spacing: 0.04em;
+  color: var(--c-priceUnit, currentColor);
+}
+
+/* ---------------------------------------------------------------- data rows */
+
+.data-row {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--fs-body) * 0.5);
+}
+
+.data-row__value {
+  font-family: var(--font-display);
+  font-weight: var(--num-weight);
+  font-size: calc(var(--fs-body) * 1.5);
+  line-height: 1;
+  color: var(--c-data, var(--ink));
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- bullet list */
+
+.bullets {
+  display: grid;
+  gap: calc(var(--fs-body) * 0.55);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.bullets > li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6em;
+  align-items: baseline;
+  font-size: var(--fs-body);
+  line-height: var(--lh);
+  color: var(--c-bullets, var(--ink));
+}
+
+.bullets > li::before {
+  content: '';
+  width: 0.42em;
+  height: 0.42em;
+  border-radius: 50%;
+  background: var(--accent);
+  translate: 0 -0.22em;
+}
+
+/* ---------------------------------------------------------------- footer / sign */
+
+.sign {
+  font-size: var(--fs-label);
+  color: var(--c-footer, var(--muted));
+  letter-spacing: 0.04em;
+}
+
+/* ---------------------------------------------------------------- utility */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.center {
+  text-align: center;
+  align-items: center;
+}
+
+.fill {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.clamp-1,
+.clamp-2,
+.clamp-3,
+.clamp-4 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.clamp-1 {
+  -webkit-line-clamp: 1;
+}
+.clamp-2 {
+  -webkit-line-clamp: 2;
+}
+.clamp-3 {
+  -webkit-line-clamp: 3;
+}
+.clamp-4 {
+  -webkit-line-clamp: 4;
+}

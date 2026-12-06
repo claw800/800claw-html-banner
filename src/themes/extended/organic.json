@@ -1,0 +1,33 @@
+{
+  "id": "organic",
+  "tier": "extended",
+  "order": 8,
+  "group": "industry",
+  "label": { "zh-CN": "自然有机", "en": "Organic" },
+  "note": "大地色配植物纹理，边缘柔和，像手作纸上的记录",
+  "use_for": "孩子兴趣偏自然、动植物，或想让报告显得松弛",
+  "fonts": { "display": "Noto Serif SC", "body": "Noto Sans SC" },
+  "tokens": {
+    "paper": "#FAF6EE",
+    "ink": "#2E2A20",
+    "muted": "#6E6653",
+    "accent": "#5E7A46",
+    "accent_soft": "#EDF1E4",
+    "accent_on": "#FFFFFF",
+    "line": "#E0DACB",
+    "radius": "14px",
+    "rule": "solid",
+    "header_style": "bar"
+  },
+  "decor": ["paper-grain", "watercolor-wash"],
+  "type": {
+    "body_pt": 10.6,
+    "headline_pt": 15.5,
+    "poster_headline_px": 76,
+    "line_height": 1.76,
+    "display_weight": 500,
+    "num_weight": 500,
+    "title_tracking": 0.01
+  },
+  "image_treatment": "paper"
+}

@@ -1,0 +1,33 @@
+{
+  "id": "chalkboard",
+  "tier": "extended",
+  "order": 6,
+  "group": "industry",
+  "label": { "zh-CN": "教育板书", "en": "Chalkboard" },
+  "note": "墨绿黑板底、粉笔白字、便签与手写下划线，像课堂板书",
+  "use_for": "强调「这是老师亲手写的」，弱化机器感",
+  "fonts": { "display": "HarmonyOS Sans SC", "body": "HarmonyOS Sans SC" },
+  "tokens": {
+    "paper": "#2C3A34",
+    "ink": "#F2F5EE",
+    "muted": "#B4C2B8",
+    "accent": "#E9D98A",
+    "accent_soft": "#3A4A43",
+    "accent_on": "#2C3A34",
+    "line": "#45564E",
+    "radius": "6px",
+    "rule": "dashed",
+    "header_style": "tilt"
+  },
+  "decor": ["chalk-texture", "tilt", "dashed-rule"],
+  "type": {
+    "body_pt": 10.8,
+    "headline_pt": 16,
+    "poster_headline_px": 78,
+    "line_height": 1.74,
+    "display_weight": 600,
+    "num_weight": 600,
+    "title_tracking": 0
+  },
+  "image_treatment": "paper"
+}

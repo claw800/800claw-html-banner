@@ -1,0 +1,1774 @@
+/*
+ * Tool chrome. Deliberately neutral: the poster is the only saturated thing on
+ * screen, so the UI uses warm greys with one accent borrowed from 800claw.
+ */
+
+:root {
+  --ui-bg: #F7F6F3;
+  --ui-panel: #FFFFFF;
+  --ui-ink: #1F1D1A;
+  --ui-muted: #6E6A63;
+  --ui-line: #E4E1DA;
+  --ui-line-strong: #D3CFC6;
+  --ui-accent: #FF6A00;
+  --ui-accent-soft: #FFF1E6;
+  --ui-ok: #1E8E5A;
+  --ui-warn: #B27500;
+  --ui-bad: #B4322A;
+  --ui-radius: 10px;
+  --ui-shadow: 0 1px 2px rgb(31 29 26 / 6%), 0 8px 24px rgb(31 29 26 / 6%);
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--ui-bg);
+  color: var(--ui-ink);
+  font-family: "Noto Sans SC", "HarmonyOS Sans SC", "Microsoft YaHei", -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  display: grid;
+  grid-template-rows: 56px 1fr;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ---------------------------------------------------------------- topbar */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 18px;
+  background: var(--ui-panel);
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand__mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--ui-accent), #FF9C4A);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 40%);
+  flex: none;
+}
+
+.brand__text {
+  display: grid;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.brand__text strong {
+  font-size: 14px;
+  letter-spacing: 0.01em;
+}
+
+.brand__text span {
+  font-size: 11px;
+  color: var(--ui-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-panel);
+  color: var(--ui-ink);
+  font: inherit;
+  font-size: 12.5px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
+}
+
+.btn:hover {
+  background: #FBFAF8;
+  border-color: var(--ui-line-strong);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn--primary {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn--primary:hover {
+  background: #F26200;
+  border-color: #F26200;
+}
+
+.btn--ghost {
+  background: transparent;
+}
+
+.link {
+  appearance: none;
+  border: 0;
+  background: none;
+  color: var(--ui-accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--ui-accent) 40%, transparent);
+}
+
+/* ---------------------------------------------------------------- workspace */
+
+.workspace {
+  display: grid;
+  grid-template-columns: 316px minmax(0, 1fr) 336px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.panel {
+  background: var(--ui-panel);
+  overflow-y: auto;
+  padding: 14px 14px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  scrollbar-width: thin;
+}
+
+.panel--left {
+  border-right: 1px solid var(--ui-line);
+}
+
+.panel--right {
+  border-left: 1px solid var(--ui-line);
+}
+
+.panel::-webkit-scrollbar {
+  width: 10px;
+}
+
+.panel::-webkit-scrollbar-thumb {
+  background: #DFDCD5;
+  border-radius: 999px;
+  border: 3px solid var(--ui-panel);
+}
+
+/* ---------------------------------------------------------------- groups */
+
+.group {
+  padding: 12px 0 14px;
+  border-bottom: 1px solid var(--ui-line);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.group:last-child {
+  border-bottom: 0;
+}
+
+.group__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.group h2 {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin: 0;
+  color: var(--ui-muted);
+  text-transform: uppercase;
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--ui-muted);
+}
+
+/* ---------------------------------------------------------------- fields */
+
+.field {
+  display: grid;
+  gap: 4px;
+}
+
+.field__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--ui-muted);
+  font-weight: 500;
+}
+
+/* The label text takes the slack; swatches and the counter stay at their natural
+   size on the right. */
+.field__label-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Inline swatch placement.
+ *
+ * The default label row spreads its children out (the text owns all the slack and
+ * the swatch sits at the far right). In a three-column row like the price group
+ * that puts each swatch in the gutter between fields, where it reads as belonging
+ * to the neighbour. Packing the row to the start keeps the swatch glued to the end
+ * of its own label. */
+.field--inline-swatch .field__label {
+  justify-content: flex-start;
+  gap: 4px;
+}
+
+.field--inline-swatch .field__label-text {
+  flex: 0 0 auto;
+  max-width: calc(100% - 22px);
+}
+
+.field--inline-swatch .count {
+  margin-left: auto;
+}
+
+/* Small round colour chip next to a field label. Its fill is the role's current
+   colour, so the panel doubles as a legend for what the poster will look like.
+ *
+ * Sized at 16px with a two-layer ring: at 14px on a 17px label row the chip read as
+ * a speck floating between the label and the input, which made it ambiguous which
+ * field it belonged to. The white inner ring separates it from the row background
+ * and the dark outer ring keeps pale colours visible. */
+.swatch-btn {
+  flex: none;
+  position: relative;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgb(0 0 0 / 32%);
+  background: var(--sw, #999);
+  cursor: pointer;
+  box-shadow: 0 0 0 1.5px #fff inset;
+  transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
+}
+
+.swatch-btn:hover {
+  transform: scale(1.15);
+  border-color: var(--ui-accent);
+  box-shadow: 0 0 0 1.5px #fff inset, 0 0 0 2px var(--ui-accent-soft);
+}
+
+/* A ring plus a corner dot marks a role as explicitly overridden, so it is obvious
+   at a glance which colours came from the picker rather than the theme. */
+.swatch-btn--set {
+  border-color: var(--ui-accent);
+  box-shadow: 0 0 0 1.5px #fff inset, 0 0 0 1px var(--ui-accent);
+}
+
+.swatch-btn--set::after {
+  content: '';
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  border: 1px solid #fff;
+  translate: 11px -11px;
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  color: #9A958C;
+}
+
+.count--over {
+  color: var(--ui-bad);
+  font-weight: 700;
+}
+
+.field input,
+.field textarea {
+  appearance: none;
+  width: 100%;
+  border: 1px solid var(--ui-line);
+  background: #FCFBF9;
+  color: var(--ui-ink);
+  font: inherit;
+  font-size: 13px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  resize: vertical;
+  transition: border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
+}
+
+.field input {
+  resize: none;
+}
+
+/* All multi-line fields share a row count and a floor, so the title box and the
+   bullet list line up instead of each sizing to its own content. */
+.field textarea {
+  line-height: 1.5;
+  min-height: 84px;
+}
+
+.field input:focus,
+.field textarea:focus {
+  outline: none;
+  background: #fff;
+  border-color: var(--ui-accent);
+  box-shadow: 0 0 0 3px var(--ui-accent-soft);
+}
+
+.field--over input,
+.field--over textarea {
+  border-color: var(--ui-bad);
+}
+
+.row {
+  display: grid;
+  gap: 8px;
+}
+
+.row--3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* Four narrow fields: currency / price / was / unit. The currency column is the
+   narrowest because a symbol is one or two characters. */
+.row--4 {
+  grid-template-columns: 0.7fr 1fr 1fr 1.1fr;
+}
+
+/* ---------------------------------------------------------------- metrics */
+
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.metrics > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 8px;
+  background: #FAF9F6;
+  border-radius: 6px;
+}
+
+.metrics span {
+  font-size: 10.5px;
+  color: var(--ui-muted);
+}
+
+.metrics b {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- ratios */
+
+.ratio-current {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  appearance: none;
+  cursor: pointer;
+  font: inherit;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--ui-line-strong);
+  background: linear-gradient(180deg, #fff, #FBFAF7);
+}
+
+.ratio-current:hover {
+  border-color: var(--ui-accent);
+}
+
+.ratio-current__label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ratio-current__meta {
+  font-size: 11px;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.favbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  appearance: none;
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--ui-ink);
+  padding: 5px 9px 5px 7px;
+  /* Card radius, matching the preset tiles. A full pill here reads as a filter
+     chip rather than a canvas choice. */
+  border-radius: 8px;
+  border: 1px solid var(--ui-line);
+  background: #fff;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--ui-line-strong);
+  background: #FBFAF7;
+}
+
+.chip--on {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+  color: #8A3A00;
+  font-weight: 600;
+}
+
+.chip__shape {
+  display: block;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  opacity: 0.6;
+  flex: none;
+}
+
+.chip--more {
+  border-style: dashed;
+  color: var(--ui-muted);
+}
+
+.chip--more:hover {
+  border-style: solid;
+  color: var(--ui-accent);
+  border-color: var(--ui-accent);
+}
+
+.ratio-note {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom size form inside the drawer. */
+.size-form {
+  display: grid;
+  gap: 14px;
+  max-width: 520px;
+}
+
+.size-form .field input {
+  min-height: 38px;
+  font-variant-numeric: tabular-nums;
+}
+
+.size-form__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.size-form__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+  border-top: 1px solid var(--ui-line);
+}
+
+/* Slot picker: pick which asset fills a well. */
+.picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.picker__item {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  appearance: none;
+  font: inherit;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 9px;
+  border: 1px solid var(--ui-line);
+  background: #fff;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.picker__item:hover {
+  border-color: var(--ui-line-strong);
+  box-shadow: 0 2px 8px rgb(31 29 26 / 8%);
+}
+
+.picker__item--on {
+  border-color: var(--ui-accent);
+  box-shadow: 0 0 0 1px var(--ui-accent) inset;
+}
+
+.picker__thumb {
+  display: block;
+  height: 96px;
+  border-radius: 6px;
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: #F4F2ED;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 6%);
+}
+
+.picker__name {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.picker__meta {
+  font-size: 10.5px;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.picker__foot {
+  display: flex;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ui-line);
+}
+
+/* ---------------------------------------------------------------- colour popover */
+
+/*
+ * A colour picker is a small, throwaway control: it opens beside the field it
+ * changes and closes on any outside click. That is deliberately unlike the size
+ * and canvas dialogs, which are modal and require their own close button.
+ */
+.cp-popover {
+  position: fixed;
+  z-index: 70;
+  /* Wide enough for the 7-column theme grid plus the custom area without a
+     horizontal scrollbar. The old 340px was the width of the *content* rather than
+     the panel, so the sliders' intrinsic minimum pushed the box into overflow. */
+  width: 372px;
+  max-height: calc(100vh - 32px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+  box-shadow: 0 10px 34px rgb(31 29 26 / 22%);
+  padding: 10px 12px 12px;
+  display: grid;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.cp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cp-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.cp-close {
+  appearance: none;
+  border: 0;
+  background: none;
+  color: var(--ui-muted);
+  font-size: 17px;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+}
+
+.cp-close:hover {
+  color: var(--ui-ink);
+}
+
+.cp-section {
+  display: grid;
+  gap: 5px;
+}
+
+.cp-section h4 {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ui-muted);
+  text-transform: uppercase;
+}
+
+.cp-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* A real button rather than a text link: it destroys the recent list, so it should
+   look like something you press. */
+.cp-clear {
+  appearance: none;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-panel);
+  color: var(--ui-muted);
+  font: inherit;
+  font-size: 10.5px;
+  line-height: 1;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.cp-clear:hover {
+  color: var(--ui-ink);
+  border-color: var(--ui-line-strong);
+  background: #FBFAF7;
+}
+
+/* Theme grid: column labels row, then six tint/shade rows. */
+.cp-grid {
+  display: grid;
+  gap: 3px;
+  justify-content: start;
+}
+
+.cp-col-label {
+  font-size: 9px;
+  color: var(--ui-muted);
+  text-align: center;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.cp-cell {
+  position: relative;
+  appearance: none;
+  padding: 0;
+  border-radius: 3px;
+  border: 1px solid rgb(0 0 0 / 14%);
+  cursor: pointer;
+  transition: transform 90ms ease, box-shadow 90ms ease;
+}
+
+.cp-cell:hover {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2px var(--ui-accent-soft);
+  z-index: 1;
+}
+
+/* A low-contrast step is still offered - it may be wanted for decorative type -
+   but carries a dot so nobody picks it expecting readable body copy. */
+.cp-cell[data-warn='true']::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ui-warn);
+  box-shadow: 0 0 0 1px #fff;
+}
+
+.cp-row {
+  display: grid;
+  grid-template-columns: repeat(10, 22px);
+  gap: 3px;
+}
+
+.cp-row--recent {
+  grid-auto-rows: 22px;
+  align-content: start;
+}
+
+.cp-empty {
+  grid-column: 1 / -1;
+  font-size: 10.5px;
+  color: var(--ui-muted);
+  line-height: 1.5;
+}
+
+.cp-custom-body {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  /* The slider column must be allowed to shrink below the range input's
+     intrinsic width; without this the panel overflowed horizontally. */
+  min-width: 0;
+}
+
+.cp-sv {
+  display: block;
+  border-radius: 4px;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.cp-sliders {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cp-slider {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  color: var(--ui-muted);
+}
+
+.cp-slider input[type='range'] {
+  width: 100%;
+  accent-color: var(--ui-accent);
+}
+
+.cp-slider output {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.cp-hex-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+  margin-top: 3px;
+}
+
+/* Live preview of the colour the sliders currently describe. Without it the hex
+   field is the only feedback, and a hex code is not something you can read as a
+   colour. */
+.cp-preview {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  border: 1px solid rgb(0 0 0 / 18%);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 70%) inset;
+}
+
+.cp-hex {
+  /* A hex code is seven characters; the field should not stretch to fill the
+     column, which reads as an input waiting for a long value. */
+  width: 100%;
+  max-width: 92px;
+  justify-self: start;
+  appearance: none;
+  border: 1px solid var(--ui-line);
+  border-radius: 6px;
+  padding: 5px 7px;
+  font: inherit;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  background: #FCFBF9;
+}
+
+.cp-hex:focus {
+  outline: none;
+  border-color: var(--ui-accent);
+  box-shadow: 0 0 0 2px var(--ui-accent-soft);
+  background: #fff;
+}
+
+.cp-hex--invalid {
+  border-color: var(--ui-bad);
+  color: var(--ui-bad);
+}
+
+.cp-eyedrop {
+  padding: 4px 9px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.cp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ui-line);
+}
+
+/* A bordered button, matching the other secondary actions in the panel. */
+.cp-reset {
+  appearance: none;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-panel);
+  color: var(--ui-ink);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.cp-reset:hover:not(:disabled) {
+  border-color: var(--ui-line-strong);
+  background: #FBFAF7;
+}
+
+.cp-reset:disabled {
+  color: var(--ui-muted);
+  border-color: var(--ui-line);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.cp-apply {
+  padding: 5px 12px;
+  font-size: 11.5px;
+}
+
+/* ---------------------------------------------------------------- layout opts */
+
+.fam {
+  display: grid;
+  gap: 4px;
+  padding-top: 6px;
+}
+
+.fam__head {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding-bottom: 2px;
+}
+
+.fam__head b {
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+}
+
+.fam__head span {
+  font-size: 10.5px;
+  color: var(--ui-muted);
+}
+
+.opt {
+  display: grid;
+  gap: 1px;
+  text-align: left;
+  appearance: none;
+  font: inherit;
+  cursor: pointer;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: #FAF9F6;
+}
+
+.opt:hover {
+  background: #F4F2ED;
+  border-color: var(--ui-line);
+}
+
+.opt--on {
+  background: var(--ui-accent-soft);
+  border-color: var(--ui-accent);
+}
+
+.opt--off {
+  opacity: 0.44;
+  cursor: not-allowed;
+  background: #F7F6F3;
+}
+
+.opt__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.opt__rank {
+  font-size: 10px;
+  font-weight: 700;
+  color: #8A3A00;
+  background: #FFE0C4;
+  padding: 1px 5px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+/* Soft requirement badge: "还缺 1 张图片". Clicking the layout still works; the
+   badge only explains what is missing before it looks complete. */
+.opt__need {
+  font-size: 10px;
+  font-weight: 600;
+  color: #8A5400;
+  background: #FFF3D6;
+  border: 1px solid #F0DCA8;
+  padding: 1px 6px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.opt--hint {
+  border-color: #F0E4C4;
+  background: #FDFBF4;
+}
+
+.opt__sub {
+  font-size: 10.5px;
+  color: var(--ui-muted);
+  line-height: 1.35;
+}
+
+/* ---------------------------------------------------------------- swatches */
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+/* The swatch IS the theme: its own paper is the card background and its ink is
+   the label colour, so choosing a theme is a direct preview rather than reading
+   three abstract dots. */
+.swatch {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  align-items: center;
+  justify-items: start;
+  appearance: none;
+  font: inherit;
+  cursor: pointer;
+  padding: 8px 9px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  overflow: hidden;
+  transition: box-shadow 120ms ease, transform 120ms ease;
+}
+
+.swatch:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgb(31 29 26 / 14%);
+}
+
+.swatch--on {
+  box-shadow: 0 0 0 2px var(--ui-accent);
+}
+
+.swatch__name {
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* One accent dot keeps the colour identity readable at 3 columns wide. */
+.swatch__dot {
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  opacity: 0.9;
+}
+
+/* ---------------------------------------------------------------- tray */
+
+.tray {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.tray__item {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 7px;
+  border: 1px solid var(--ui-line);
+  background:
+    repeating-conic-gradient(#F1EFEA 0% 25%, #FFFFFF 0% 50%) 50% / 12px 12px;
+  overflow: hidden;
+  cursor: grab;
+}
+
+.tray__item:active {
+  cursor: grabbing;
+}
+
+.tray__item img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.tray__role {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: rgb(31 29 26 / 62%);
+  padding: 0 4px;
+  border-radius: 3px;
+}
+
+.tray__del {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(31 29 26 / 55%);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.tray__item:hover .tray__del {
+  opacity: 1;
+}
+
+.empty {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--ui-muted);
+  line-height: 1.55;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--ui-muted);
+  cursor: pointer;
+}
+
+.switch input {
+  accent-color: var(--ui-accent);
+}
+
+/* ---------------------------------------------------------------- checks */
+
+.checks {
+  display: grid;
+  gap: 4px;
+}
+
+.check {
+  display: grid;
+  grid-template-columns: 8px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #FAF9F6;
+  font-size: 11.5px;
+}
+
+.check__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ui-ok);
+}
+
+.check--warn .check__dot {
+  background: var(--ui-warn);
+}
+
+.check--bad .check__dot {
+  background: var(--ui-bad);
+}
+
+.check__label {
+  color: var(--ui-muted);
+}
+
+.check__detail {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.check--bad .check__detail {
+  color: var(--ui-bad);
+}
+
+.check--warn .check__detail {
+  color: var(--ui-warn);
+}
+
+/* ---------------------------------------------------------------- stage */
+
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    linear-gradient(45deg, #EFEDE8 25%, transparent 25%) -8px 0/16px 16px,
+    linear-gradient(-45deg, #EFEDE8 25%, transparent 25%) -8px 0/16px 16px,
+    linear-gradient(45deg, transparent 75%, #EFEDE8 75%) -8px 0/16px 16px,
+    linear-gradient(-45deg, transparent 75%, #EFEDE8 75%) -8px 0/16px 16px,
+    #F7F6F3;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.stage__scaler {
+  position: relative;
+  box-shadow: 0 4px 12px rgb(31 29 26 / 10%), 0 24px 60px rgb(31 29 26 / 12%);
+  /* Same radius as the preset cards, so the canvas reads as one more card in the
+     tool rather than a separate die-cut surface. */
+  border-radius: 8px;
+  outline: 1px solid rgb(31 29 26 / 8%);
+  outline-offset: 0;
+  overflow: hidden;
+}
+
+.stage__meta {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  translate: -50% 0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-muted);
+  background: rgb(255 255 255 / 88%);
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+  padding: 3px 12px;
+  pointer-events: none;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+}
+
+/* Image entry point above the canvas: upload plus the slot-outline toggle. */
+.stage__toolbar {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  /* A layout with several picture slots adds one button per slot. Wrapping keeps
+     them all reachable instead of pushing the group off the stage edge. */
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: calc(100% - 32px);
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgb(255 255 255 / 92%);
+  border: 1px solid var(--ui-line);
+  border-radius: 18px;
+  box-shadow: 0 2px 10px rgb(31 29 26 / 8%);
+  backdrop-filter: blur(8px);
+  z-index: 3;
+}
+
+.stage__toolbar .btn {
+  padding: 4px 11px;
+  font-size: 12px;
+  border-radius: 999px;
+}
+
+/* One button per picture slot. The dot is the only signal that survives a long
+   label, so it carries the bound/unbound state; the file name is muted secondary
+   text and the tooltip keeps the full name. */
+.stage__slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 190px;
+}
+
+.stage__slot-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--ui-line-strong);
+  background: transparent;
+}
+
+.stage__slot--set {
+  border-color: color-mix(in srgb, var(--ui-accent) 42%, var(--ui-line));
+  background: var(--ui-accent-soft);
+}
+
+.stage__slot--set .stage__slot-dot {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent);
+}
+
+.stage__slot-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-left: 6px;
+  margin-left: 1px;
+  border-left: 1px solid color-mix(in srgb, var(--ui-line-strong) 70%, transparent);
+  color: var(--ui-muted);
+  font-size: 11px;
+}
+
+.stage__need {
+  font-size: 11.5px;
+  color: var(--ui-warn);
+  font-weight: 600;
+  white-space: nowrap;
+  padding-right: 4px;
+}
+
+.switch--inline {
+  font-size: 11.5px;
+}
+
+/* Slot affordances: only visible while hovering or when the toggle is on. */
+.poster [data-slot] {
+  cursor: pointer;
+}
+
+.poster [data-slot].drop-on {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: -2px;
+}
+
+.poster.show-slots [data-slot] {
+  outline: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: -1px;
+}
+
+.boot-error {
+  font-size: 13px;
+  color: var(--ui-bad);
+  background: #fff;
+  padding: 18px 22px;
+  border-radius: 10px;
+  border: 1px solid #F0D2CF;
+  max-width: 60ch;
+}
+
+/* ---------------------------------------------------------------- drawer */
+
+/* Drawer shell: a centring backdrop plus one panel.
+ *
+ * The panel is a flex column with a capped height so the body can scroll. The
+ * header and body must live inside ONE panel element - making them sibling grid
+ * rows on the backdrop centred each row separately, which opened a visible gap
+ * between the title bar and the body. */
+.drawer {
+  position: fixed;
+  inset: 0;
+  background: rgb(31 29 26 / 34%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 40;
+  backdrop-filter: blur(2px);
+}
+
+.drawer[hidden] {
+  display: none;
+}
+
+.drawer__panel {
+  display: flex;
+  flex-direction: column;
+  width: min(1180px, 100%);
+  /* Leave room for the backdrop padding; the body scrolls inside this cap. */
+  max-height: calc(100vh - 48px);
+  min-height: 0;
+  background: var(--ui-panel);
+  border-radius: 12px;
+  box-shadow: var(--ui-shadow);
+  overflow: hidden;
+  /* Anchor for the pinned close button. */
+  position: relative;
+}
+
+/* Close sits in the panel's top-right corner for every dialog, independent of
+   what the header contains (title only, a hint, or a search field). Pinning it
+   absolutely keeps its position identical across dialogs, and keeps it in the
+   same place while the body scrolls underneath. */
+.drawer__close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 2;
+  appearance: none;
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1;
+  color: var(--ui-muted);
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.drawer__close:hover {
+  color: var(--ui-ink);
+  border-color: var(--ui-line-strong);
+  background: #FBFAF7;
+}
+
+.drawer__close:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+
+/* Screen-reader-only label so the visible glyph stays compact. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.drawer__head,
+.drawer__body {
+  background: var(--ui-panel);
+}
+
+.drawer__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  /* Reserve the close button's lane so header content never runs under it. */
+  padding-right: 92px;
+  border-bottom: 1px solid var(--ui-line);
+  flex: none;
+}
+
+.drawer__head h2 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.drawer__head input {
+  flex: 1;
+  min-width: 120px;
+  appearance: none;
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 13px;
+  background: #FCFBF9;
+}
+
+.drawer__head input:focus {
+  outline: none;
+  border-color: var(--ui-accent);
+  box-shadow: 0 0 0 3px var(--ui-accent-soft);
+  background: #fff;
+}
+
+.drawer__body {
+  /* The only scroll container in the drawer. min-height:0 lets a flex child
+     actually shrink below its content size, which is what makes this work. */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 18px 24px;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.drawer__body::-webkit-scrollbar {
+  width: 12px;
+}
+
+.drawer__body::-webkit-scrollbar-thumb {
+  background: #D8D4CC;
+  border-radius: 999px;
+  border: 3px solid var(--ui-panel);
+}
+
+.drawer__body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.rgroup {
+  display: grid;
+  gap: 8px;
+}
+
+.rgroup__head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.rgroup__head b {
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+}
+
+.rgroup__head span {
+  font-size: 11px;
+  color: var(--ui-muted);
+}
+
+.drawer__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(214px, 1fr));
+  gap: 8px;
+}
+
+.rcard {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 10px;
+  align-items: start;
+  text-align: left;
+  appearance: none;
+  font: inherit;
+  cursor: pointer;
+  padding: 10px;
+  border-radius: 9px;
+  border: 1px solid var(--ui-line);
+  background: #fff;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.rcard:hover {
+  border-color: var(--ui-line-strong);
+  background: #FBFAF7;
+}
+
+.rcard--on {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+}
+
+.rcard__shape {
+  display: block;
+  margin-top: 2px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  opacity: 0.5;
+  justify-self: center;
+}
+
+.rcard__body {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.rcard__body b {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.rcard__size {
+  font-size: 10.5px;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rcard__note {
+  font-size: 10.5px;
+  color: #8E8A82;
+  line-height: 1.35;
+}
+
+.rcard__tags {
+  display: flex;
+  gap: 4px;
+  margin-top: 3px;
+  flex-wrap: wrap;
+}
+
+.rcard__tags i {
+  font-style: normal;
+  font-size: 9.5px;
+  color: var(--ui-muted);
+  background: #F3F1EC;
+  border-radius: 3px;
+  padding: 0 4px;
+  letter-spacing: 0.02em;
+}
+
+.rcard__star {
+  color: #8A3A00 !important;
+  background: #FFE0C4 !important;
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------- preset select */
+
+/* The combination presets live in the topbar now. A native select is deliberate:
+   eight single-choice options with no thumbnails or search do not justify the
+   custom drawer machinery the 65-canvas picker needs. */
+.topbar__presets {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+}
+
+.topbar__preset-label {
+  font-size: 12px;
+  color: var(--ui-muted);
+}
+
+.select {
+  appearance: none;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ui-ink);
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  padding: 5px 26px 5px 10px;
+  cursor: pointer;
+  /* Self-drawn chevron: the native arrow sits at a different offset on Windows and
+     does not respond to padding, so it never lines up with the pill buttons. */
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ui-muted) 50%),
+    linear-gradient(135deg, var(--ui-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 14px) 50%,
+    calc(100% - 9px) 50%;
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-repeat: no-repeat;
+}
+
+.select:hover {
+  border-color: var(--ui-line-strong);
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+
+/* ---------------------------------------------------------------- export dialog */
+
+.export-list {
+  display: grid;
+  gap: 8px;
+}
+
+/* Each row is a size decision, not a settings form: the destination on the left,
+   the resulting pixel size on the right, so the trade-off is visible before
+   committing. */
+.export-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 12px 14px;
+  appearance: none;
+  font: inherit;
+  text-align: left;
+  color: var(--ui-ink);
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  cursor: pointer;
+}
+
+.export-card:hover {
+  border-color: var(--ui-line-strong);
+  background: #FBFAF7;
+}
+
+.export-card--on {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+}
+
+.export-card__body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.export-card__body b {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.export-card__note {
+  font-size: 11.5px;
+  color: var(--ui-muted);
+}
+
+.export-card__size {
+  flex: none;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-muted);
+  letter-spacing: 0.01em;
+}
+
+.export-card--on .export-card__size {
+  color: var(--ui-accent);
+  font-weight: 600;
+}
+
+.export-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
+  margin-top: 4px;
+  border-top: 1px solid var(--ui-line);
+}
+
+/* ---------------------------------------------------------------- toast */
+
+.toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 60;
+  background: #23211E;
+  color: #F6F4F0;
+  font-size: 12.5px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 22%);
+  max-width: min(80vw, 620px);
+  text-align: center;
+}
+
+.toast[hidden] {
+  display: none;
+}
+
+.toast[data-kind='warn'] {
+  background: #6B4700;
+}
+
+.toast[data-kind='error'] {
+  background: #7A1F19;
+}
+
+/* ---------------------------------------------------------------- responsive */
+
+@media (max-width: 1280px) {
+  .workspace {
+    grid-template-columns: 288px minmax(0, 1fr) 300px;
+  }
+  .swatches {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 1040px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    overflow-y: auto;
+  }
+  .panel--left,
+  .panel--right {
+    border: 0;
+    border-top: 1px solid var(--ui-line);
+    max-height: 46vh;
+  }
+  .stage {
+    min-height: 56vh;
+  }
+}

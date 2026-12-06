@@ -1,0 +1,33 @@
+{
+  "id": "cyberpunk",
+  "tier": "extended",
+  "order": 13,
+  "group": "visual",
+  "label": { "zh-CN": "赛博霓虹", "en": "Cyberpunk" },
+  "note": "近黑底、青紫霓虹描边、网格与辉光，暗调里最锐利的一套",
+  "use_for": "高年级男生、编程或游戏兴趣，家长能接受深色",
+  "fonts": { "display": "Noto Sans SC", "body": "Noto Sans SC" },
+  "tokens": {
+    "paper": "#0A0A12",
+    "ink": "#EAF2FF",
+    "muted": "#8FA3C8",
+    "accent": "#22D3EE",
+    "accent_soft": "#131B33",
+    "accent_on": "#04121F",
+    "line": "#22284A",
+    "radius": "8px",
+    "rule": "hairline",
+    "header_style": "grid"
+  },
+  "decor": ["neon-frame", "grid-bg", "glow-line"],
+  "type": {
+    "body_pt": 10.3,
+    "headline_pt": 15.5,
+    "poster_headline_px": 76,
+    "line_height": 1.64,
+    "display_weight": 600,
+    "num_weight": 600,
+    "title_tracking": 0.03
+  },
+  "image_treatment": "duotone"
+}
