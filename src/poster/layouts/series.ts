@@ -39,6 +39,9 @@ export const series: PosterLayout = {
   css: `
 .L-series { display: grid; grid-template-rows: auto 1fr auto; padding: var(--pad); gap: calc(var(--gap) * 0.9); }
 .L-series .sr-top { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--gap); }
+/* The header stack is otherwise only as wide as its ink, so the eyebrow has the
+   same zero-slack wrap on export as a masthead label. Let it fill the row. */
+.L-series .sr-top > .stack { flex: 1 1 auto; min-width: 0; }
 .L-series .sr-top .t-title { text-wrap: balance; }
 .L-series .sr-logo { width: calc(var(--fs-body) * 3); height: calc(var(--fs-body) * 1); }
 .L-series .sr-panels { display: grid; gap: calc(var(--gap) * 0.8); align-items: stretch; min-height: 0; }

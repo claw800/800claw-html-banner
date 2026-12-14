@@ -47,6 +47,42 @@ body {
   overflow: hidden;
 }
 
+/* Logged-out visitors only see the login card. The editor stays in the page so a
+   restored session can reveal it, but it is not shown and not clickable. */
+#app[data-auth='out'] {
+  display: block;
+  height: 100vh;
+  overflow: auto;
+}
+
+#app[data-auth='out'] > .topbar,
+#app[data-auth='out'] > .workspace,
+#app[data-auth='out'] > .drawer {
+  display: none;
+}
+
+#app[data-auth='in'] > .gate {
+  display: none;
+}
+
+.gate {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.gate__card {
+  display: grid;
+  gap: 14px;
+  width: min(420px, 100%);
+  padding: 22px 22px 18px;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+  box-shadow: var(--ui-shadow);
+}
+
 /* ---------------------------------------------------------------- topbar */
 
 .topbar {
@@ -139,6 +175,11 @@ body {
   background: transparent;
 }
 
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .link {
   appearance: none;
   border: 0;
@@ -158,9 +199,28 @@ body {
 
 .workspace {
   display: grid;
-  grid-template-columns: 316px minmax(0, 1fr) 336px;
+  grid-template-columns: 316px minmax(0, 1fr) 300px 336px;
   min-height: 0;
   overflow: hidden;
+}
+
+/* The rail is always present: it is the only way back to a folded panel, so it must
+   never disappear. Collapsing only removes the content column, handing that width
+   back to the canvas. */
+.workspace[data-left='collapsed'] {
+  grid-template-columns: 48px minmax(0, 1fr) 300px 336px;
+}
+
+/* The rail stays an icon strip. Opening a section adds the content column and
+   does not widen the icons. */
+.workspace[data-left='expanded'] {
+  grid-template-columns: 48px 336px minmax(0, 1fr) 300px 336px;
+}
+
+/* A folded panel must leave the grid entirely, or it would consume a column. The
+   author `.panel` rule would otherwise beat the UA `[hidden]` rule. */
+.panel[hidden] {
+  display: none;
 }
 
 .panel {
@@ -177,8 +237,172 @@ body {
   border-right: 1px solid var(--ui-line);
 }
 
+/* ---------------------------------------------------------------- left rail */
+
+/* Always present, never scrolls, never reflows with content: a click always lands
+   where it did last time. Icons only; the section name stays on the tooltip. */
+.rail {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0 16px;
+  background: var(--ui-bg);
+  border-right: 1px solid var(--ui-line);
+  overflow: hidden;
+}
+
+.rail__top,
+.rail__bottom {
+  display: grid;
+  gap: 4px;
+  padding: 0 4px;
+}
+
+.rail__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  appearance: none;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  padding: 8px 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ui-muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.rail__btn:hover {
+  background: var(--ui-panel);
+  border-color: var(--ui-line);
+  color: var(--ui-ink);
+}
+
+.rail__btn--on {
+  background: var(--ui-panel);
+  border-color: var(--ui-accent);
+  color: var(--ui-accent);
+  font-weight: 600;
+}
+
+.rail__icon {
+  flex: none;
+  width: 18px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* The label stays in the button for the tooltip and for assistive tech, but it
+   never takes a column. The content panel is what opens. */
+.rail__label {
+  display: none;
+}
+
+.rail__btn--toggle {
+  color: var(--ui-muted);
+}
+
 .panel--right {
   border-left: 1px solid var(--ui-line);
+}
+
+/* Chat sits between the canvas and the controls. It is not rebuilt when the
+   poster changes, so a reply can keep streaming while the canvas updates. */
+.panel--chat {
+  border-left: 1px solid var(--ui-line);
+  padding: 0 0 12px;
+  gap: 0;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+
+.copilot__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.copilot__head strong {
+  font-size: 13px;
+}
+
+.copilot__log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+}
+
+.copilot__hint {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 12.5px;
+}
+
+.copilot__msg {
+  max-width: 92%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.copilot__msg--user {
+  align-self: flex-end;
+  background: var(--ui-accent-soft);
+}
+
+.copilot__msg--assistant {
+  align-self: flex-start;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-line);
+}
+
+.copilot__msg--note {
+  align-self: stretch;
+  max-width: none;
+  padding: 0;
+  border-radius: 0;
+  color: var(--ui-muted);
+  font-size: 11.5px;
+}
+
+.copilot__form {
+  display: grid;
+  gap: 8px;
+  padding: 0 14px;
+}
+
+.copilot__form textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 64px;
+  max-height: 140px;
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  color: inherit;
+  background: var(--ui-panel);
+}
+
+.copilot__form textarea:focus {
+  outline: 2px solid color-mix(in srgb, var(--ui-accent) 35%, white);
+  border-color: var(--ui-accent);
 }
 
 .panel::-webkit-scrollbar {
@@ -231,6 +455,23 @@ body {
 .field {
   display: grid;
   gap: 4px;
+}
+
+/* Separator inside a field group.
+ *
+ * The copy block is read in two halves: the lines every poster carries (eyebrow,
+ * title, subtitle, footer) and the ones a composition adds on purpose (body, CTA).
+ * The rule marks that seam.
+ *
+ * The asymmetric margin is deliberate. The field above ends with an input box, whose
+ * border already reads as a visual edge, while the field below starts with a label.
+ * Balanced-looking spacing therefore needs more room on the top side; equal margins
+ * would make the rule look glued to the box above it. The bottom margin is smaller
+ * than the group's own gap because the textarea supplies some slack of its own. */
+.field-sep {
+  margin: 9px 0 4px;
+  border: 0;
+  border-top: 1px dashed var(--ui-line-strong);
 }
 
 .field__label {
@@ -1125,6 +1366,44 @@ body {
   accent-color: var(--ui-accent);
 }
 
+.edge-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ui-ink);
+}
+
+.edge-row input[type='range'] {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--ui-accent);
+}
+
+.edge-row input:disabled {
+  opacity: 0.45;
+}
+
+.edge-row [data-edge-readout] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-muted);
+}
+
+.edge-color {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.edge-color .swatch-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+}
+
 /* ---------------------------------------------------------------- checks */
 
 .checks {
@@ -1268,6 +1547,14 @@ body {
   background: transparent;
 }
 
+/* The label is the thing the button is for. A squeezed pill used to break
+   背景大图 after the third character because CJK can wrap on any glyph.
+   The file name beside it is the part that ellipsizes. */
+.stage__slot-label {
+  flex: none;
+  white-space: nowrap;
+}
+
 .stage__slot--set {
   border-color: color-mix(in srgb, var(--ui-accent) 42%, var(--ui-line));
   background: var(--ui-accent-soft);
@@ -1364,6 +1651,46 @@ body {
   overflow: hidden;
   /* Anchor for the pinned close button. */
   position: relative;
+}
+
+.drawer__panel--narrow {
+  width: min(420px, 100%);
+}
+
+.login-error {
+  margin: 0;
+  min-height: 1.4em;
+  color: var(--ui-bad);
+  font-size: 12.5px;
+}
+
+.login-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.account-card {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+  background: #FCFBF9;
+}
+
+.account-card b {
+  font-size: 14px;
+}
+
+.account-card span {
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+
+.logout-account {
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 /* Close sits in the panel's top-right corner for every dialog, independent of
@@ -1591,6 +1918,168 @@ body {
   font-weight: 700;
 }
 
+/* ---------------------------------------------------------------- document bar */
+
+/* Sits above the copy fields because "which poster am I editing" is the context for
+   everything below it, not a tool that acts on the canvas. */
+.docbar {
+  /* Deliberately compact: the copy fields start right below, so this block must not
+     eat the first screen. The "auto-save" reassurance lives in the brand subtitle. */
+  padding-bottom: 10px;
+}
+
+.docbar__row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.docbar__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  appearance: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-panel);
+  color: var(--ui-ink);
+}
+
+.docbar__name:hover {
+  border-color: var(--ui-line-strong);
+  background: #FBFAF7;
+}
+
+.docbar__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Chevron drawn with borders: a text glyph would sit on the baseline and read as
+   punctuation rather than an affordance. */
+.docbar__caret {
+  flex: none;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--ui-muted);
+}
+
+.docbar__menu {
+  flex: none;
+  width: 30px;
+  appearance: none;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 8px;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-panel);
+  color: var(--ui-muted);
+}
+
+.docbar__menu:hover {
+  border-color: var(--ui-accent);
+  color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+}
+
+/* ---------------------------------------------------------------- history list */
+
+.doclist {
+  display: grid;
+  gap: 6px;
+}
+
+.doclist__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  background: var(--ui-panel);
+}
+
+.doclist__item:hover {
+  border-color: var(--ui-line-strong);
+}
+
+.doclist__item--on {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+}
+
+.doclist__open {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  appearance: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--ui-ink);
+}
+
+.doclist__name {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doclist__meta {
+  font-size: 11px;
+  color: var(--ui-muted);
+}
+
+.doclist__acts {
+  flex: none;
+  display: flex;
+  gap: 4px;
+}
+
+.doclist__act {
+  appearance: none;
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-panel);
+  color: var(--ui-muted);
+}
+
+.doclist__act:hover {
+  border-color: var(--ui-line-strong);
+  color: var(--ui-ink);
+}
+
+.doclist__act--del:hover {
+  border-color: var(--ui-bad);
+  color: var(--ui-bad);
+  background: #FDF3F2;
+}
+
 /* ---------------------------------------------------------------- preset select */
 
 /* The combination presets live in the topbar now. A native select is deliberate:
@@ -1757,13 +2246,16 @@ body {
 }
 
 @media (max-width: 1040px) {
-  .workspace {
+  .workspace,
+  .workspace[data-left='collapsed'],
+  .workspace[data-left='expanded'] {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(0, 1fr) auto;
     overflow-y: auto;
   }
   .panel--left,
-  .panel--right {
+  .panel--right,
+  .panel--chat {
     border: 0;
     border-top: 1px solid var(--ui-line);
     max-height: 46vh;

@@ -15,6 +15,7 @@ import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { unlockEditor } from './lib/unlock-editor.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = path.join(ROOT, 'dist')
@@ -80,6 +81,7 @@ page.on('response', (res) => {
 })
 
 const problems = []
+await unlockEditor(page)
 await page.goto(base, { waitUntil: 'networkidle' })
 await page.waitForFunction(() => Boolean(window.__banner?.poster()), null, { timeout: 15000 })
 

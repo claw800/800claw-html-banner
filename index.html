@@ -6,13 +6,13 @@
     <title>html 海报工具 · 24 版式 × 20 主题 × 65 画幅</title>
   </head>
   <body>
-    <div id="app">
+    <div id="app" data-auth="out">
       <header class="topbar">
         <div class="brand">
           <span class="brand__mark" aria-hidden="true"></span>
           <div class="brand__text">
             <strong>html 海报工具</strong>
-            <span>24 版式 · 20 主题 · 65 画幅</span>
+            <span>24 版式 · 20 主题 · 65 画幅（自动保存 · 切换不丢失）</span>
           </div>
         </div>
         <div class="topbar__actions">
@@ -25,18 +25,65 @@
           <button id="btn-export-json" class="btn btn--ghost" type="button">导出项目</button>
           <button id="btn-copy" class="btn btn--ghost" type="button">复制图片</button>
           <button id="btn-export" class="btn btn--primary" type="button">导出 PNG</button>
+          <button id="btn-account" class="btn btn--ghost" type="button">登录</button>
         </div>
       </header>
 
-      <main class="workspace">
+      <main class="workspace" id="workspace" data-left="collapsed">
+        <nav class="rail" id="rail" aria-label="左栏切换"></nav>
         <aside class="panel panel--left" id="panel-left"></aside>
         <section class="stage" id="stage"></section>
+        <aside class="panel panel--chat" id="panel-chat" aria-label="助手">
+          <div class="copilot__head">
+            <strong>助手</strong>
+            <button class="btn btn--ghost" id="copilot-revert" type="button" disabled>撤销本轮</button>
+          </div>
+          <div class="copilot__log" id="copilot-log">
+            <p class="copilot__hint" id="copilot-hint">说说标题、副标题、版式、主题、画幅或描边，我来改。</p>
+          </div>
+          <form class="copilot__form" id="copilot-form">
+            <textarea id="copilot-input" rows="3" placeholder="例如：标题改成龙虾学习宝，加一圈白描边"></textarea>
+            <button class="btn btn--primary" id="copilot-send" type="submit">发送</button>
+          </form>
+        </aside>
         <aside class="panel panel--right" id="panel-right"></aside>
       </main>
 
       <div class="drawer" id="drawer" hidden></div>
       <div class="toast" id="toast" hidden></div>
+      <form class="gate" id="gate">
+        <div class="gate__card">
+          <div class="brand">
+            <span class="brand__mark" aria-hidden="true"></span>
+            <div class="brand__text">
+              <strong>html 海报工具</strong>
+              <span>使用客户账号登录后编辑</span>
+            </div>
+          </div>
+          <label class="field">
+            <span class="field__label">手机号</span>
+            <input id="login-phone" name="phone" type="tel" inputmode="numeric" autocomplete="username" />
+          </label>
+          <label class="field">
+            <span class="field__label">密码</span>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" />
+          </label>
+          <p class="login-error" id="login-error" role="alert"></p>
+          <div class="login-actions">
+            <button class="btn btn--primary" id="login-submit" type="submit">登录</button>
+          </div>
+        </div>
+      </form>
     </div>
+    <script>
+      try {
+        var raw = localStorage.getItem('banner.session.v1')
+        var saved = raw && JSON.parse(raw)
+        if (saved && saved.accessToken && saved.accessExpiresAt > Date.now() + 60000) {
+          document.getElementById('app').dataset.auth = 'in'
+        }
+      } catch (e) {}
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

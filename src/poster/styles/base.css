@@ -49,6 +49,51 @@
   line-height: 1.3;
 }
 
+/*
+ * Headroom for an eyebrow that shares a horizontal flex row with a logo.
+ *
+ * The row sizes the eyebrow to its ink. At zero slack the line break is decided
+ * by sub-pixel font metrics, and the two rendering paths disagree: the preview
+ * measures the live DOM, the export rasterises a clone through an SVG
+ * foreignObject and measures again. A fraction of a pixel wraps the last glyph
+ * ("宝" drops to a second line) while the preview stays on one line.
+ *
+ * Growing the eyebrow into the row's free space leaves the glyphs well inside
+ * the box. min-width: 0 still lets a genuinely long eyebrow wrap inside the
+ * canvas instead of running off it. Scoped to these rows: the same element
+ * inside a column flex (a .stack, or a strip rail turned vertical) must not
+ * grow on the block axis, or the eyebrow would stretch in height.
+ */
+:is(
+  .wn-top,
+  .dt-top,
+  .fb-top,
+  .tl-top,
+  .st-rail,
+  .sp-top,
+  .qt-top,
+  .pt-top,
+  .pd-top,
+  .mf-top,
+  .lg-top,
+  .kp-top,
+  .ev-top,
+  .ch-top,
+  .cn-top,
+  .cp-top,
+  .hc-top
+) > .t-eyebrow {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.L-stack.is-strip .st-rail > .t-eyebrow,
+.L-kpi.is-strip .kp-top > .t-eyebrow,
+.L-hero-center.is-strip .hc-top > .t-eyebrow {
+  flex: 0 1 auto;
+}
+
 .t-title {
   font-family: var(--font-display);
   font-size: var(--fs-title);
@@ -111,6 +156,10 @@
   padding: calc(var(--fs-cta) * 0.5) calc(var(--fs-cta) * 1.15);
   border-radius: var(--radius);
   line-height: 1.2;
+  /* Same reasoning as `.sign`: a button must keep its label on one line, so it holds
+     its natural width and lets a neighbouring rule shrink instead. */
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .t-cta--ghost {
@@ -125,6 +174,11 @@
   border: 0;
   border-top: max(1px, calc(var(--fs-body) * 0.03)) solid var(--line);
   width: 100%;
+  /* A rule shares its row with a footer or a CTA in several layouts. Let the rule
+     absorb the shrinking and keep the text at its natural width - a short line looks
+     correct, a wrapped footer does not. */
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .hair--strong {
@@ -205,6 +259,17 @@
 .poster > * {
   position: relative;
   z-index: 1;
+}
+
+/* Inset stroke above the artwork. Sizes come from the renderer so preview and
+   export share one node. `.poster > *` would otherwise force position and z-index. */
+.poster > .poster-edge {
+  position: absolute;
+  z-index: 2;
+  inset: var(--edge-inset, 8px);
+  border: var(--edge-thickness, 2px) solid var(--edge-color, #fff);
+  border-radius: var(--edge-radius, 16px);
+  pointer-events: none;
 }
 
 .has-grid-bg::before {
@@ -428,6 +493,21 @@
   font-size: var(--fs-label);
   color: var(--c-footer, var(--muted));
   letter-spacing: 0.04em;
+  /* The footer is one line of copy, never a paragraph.
+   *
+   * When it shares a flex row with a rule (or a CTA), the default `flex: 0 1 auto`
+   * lets the browser shrink it below its content width, and the text wraps. The fix
+   * is an explicit intrinsic basis: `0 0 auto` means "never grow, never shrink, size
+   * from content", so the rule beside it absorbs all the shrinking instead. Setting
+   * only `flex-shrink: 0` is not enough - `auto` still resolves against the line's
+   * available space.
+   *
+   * Deliberately no max-width or overflow clipping: clamping the width would cut the
+   * text off instead of wrapping it, which cannot be read at all. A footer long
+   * enough to break the canvas is handled by `autoFit`, which shrinks the whole
+   * composition. */
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------- utility */

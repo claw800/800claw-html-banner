@@ -41,13 +41,27 @@ export const editorial: PosterLayout = {
   css: `
 .L-editorial { display: grid; grid-template-rows: auto auto 1fr auto; padding: var(--pad); gap: calc(var(--gap) * 0.85); }
 .L-editorial .ed-mast { display: flex; align-items: baseline; justify-content: space-between; gap: var(--gap); border-bottom: 0; }
+/* Give the eyebrow headroom so its line break is not decided by rounding.
+ *
+ * The label box used to be exactly as wide as its ink (59.5px in a 59.5px box).
+ * At zero slack the break came down to sub-pixel font metrics, and the two
+ * rendering paths measure separately: the preview reads the live DOM, the export
+ * rasterises a clone through an SVG foreignObject and measures again. A fraction
+ * of a pixel was enough to wrap the export while the preview looked fine.
+ *
+ * Growing the label into the row's free space leaves hundreds of pixels of slack.
+ * Scoped to this row because the same class labels data rows in the stack layout,
+ * where growing would stretch each label across the column. */
+.L-editorial .ed-mast .t-label { flex: 1 1 auto; min-width: 0; max-width: 100%; }
 .L-editorial .ed-logo { width: calc(var(--fs-body) * 3.4); height: calc(var(--fs-body) * 1.05); }
 .L-editorial .ed-head { display: grid; gap: calc(var(--gap) * 0.55); }
 .L-editorial .ed-head .t-title { letter-spacing: var(--title-tracking); text-wrap: balance; }
 .L-editorial .ed-deck { display: grid; gap: calc(var(--gap) * 0.5); }
 .L-editorial .ed-cols { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--gap) * 1.1); align-content: start; }
-.L-editorial .ed-folio { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
+.L-editorial .ed-folio { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); min-width: 0; }
 .L-editorial.is-tall .ed-cols { grid-template-columns: 1fr; }
+/* A banner's folio has no room for both a rule and the text; keep the text. */
+.L-editorial.is-strip .ed-folio .hair { display: none; }
 `,
   render(ctx) {
     const { copy } = ctx

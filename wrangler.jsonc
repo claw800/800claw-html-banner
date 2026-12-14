@@ -1,0 +1,12 @@
+{
+  // Cloudflare Pages project for the poster editor.
+  //
+  // Deploy: npm run cf:deploy
+  // First deploy creates the project; bind banner.800claw.com in the dashboard
+  // (Pages -> project -> Custom domains). That is a DNS record plus a binding, not
+  // a new registration: 800claw.com already lives in this Cloudflare zone.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "800claw-banner",
+  "pages_build_output_dir": "dist",
+  "compatibility_date": "2026-01-01"
+}

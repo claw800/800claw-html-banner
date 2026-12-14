@@ -193,6 +193,36 @@ grid-template-rows:    auto minmax(0, 1fr) auto            /* 页眉 / 主体 / 
 - `.t-title { max-width: 100%; overflow-wrap: anywhere }` —— 长标题必须换行而不是横向溢出，否则放大搜索会把溢出误判为「无法放大」
 - 中间轨道改 `minmax(0, 1fr)` + `min-height: 0` —— 否则放大的标题会把页脚挤出画布，同样触发假溢出
 
+## 页脚不折行
+
+页脚（`.sign`）是一行说明文字，不是段落。它常与一条分隔线（或分隔线 + 行动按钮）共享同一行，而 flex 的默认值 `flex: 0 1 auto` 允许它被压缩到内容宽度以下 —— 结果就是文字折行。
+
+```css
+.sign {
+  flex: 0 0 auto;     /* 不伸不缩，按内容取宽 */
+  white-space: nowrap;
+}
+.hair {
+  flex: 1 1 auto;     /* 让规则线承担收缩 */
+  min-width: 0;
+}
+```
+
+只写 `flex-shrink: 0` 是不够的：`flex-basis: auto` 仍会按行内可用空间解析。必须显式写 `0 0 auto`。
+
+**不用 `max-width` + `text-overflow: ellipsis` 兜底。** 那样会把文字截断而不是折行，读者完全看不出少了什么；真正过长的页脚交给 `autoFit` 整体降档处理。
+
+影响面比看起来大：`editorial` 与 `window` 会明显折行，而 `stack` / `duotone` / `split` 等虽然没折行，页脚同样被压缩了 30%–40%（实测 121px 容器装 163px 文字）。一处 `flex` 修复解决全部。
+
+横幅（`is-strip`）空间更紧，这两条规则线直接隐藏，保住文字：
+
+```css
+.L-editorial.is-strip .ed-folio .hair,
+.L-window.is-strip .wn-foot .hair { display: none; }
+```
+
+回归在 `npm run check:footer`：96 组版式 × 画幅，用 `Range.getClientRects()` 数行数。**不要用 `scrollWidth` 判断**——`letter-spacing` 会带来尾随间隙，使 `scrollWidth` 在文字明明放得下时也大于 `clientWidth`，产生假告警。
+
 ## 标题内局部换色
 
 标题里用方括号标记要强调的词，会渲染成主题强调色：

@@ -5,6 +5,7 @@ import { DEFAULT_RATIO_ID, findPreset } from '../ratios/presets'
 import { DEFAULT_LAYOUT_ID } from '../poster/registry'
 import { DEFAULT_THEME_ID } from '../themes'
 import { SAMPLE_COPY, cloneCopy } from './sample'
+import { createDoc, getActiveId, hasWorkspace, loadDoc, migrateLegacy, saveDoc } from './workspace'
 
 export interface AppState {
   ratioId: string
@@ -26,6 +27,20 @@ export interface AppState {
   showSlots: boolean
   outline: boolean
   /**
+   * Whether the left panel is folded to a narrow rail.
+   *
+   * The rail keeps the two views a user switches between constantly (素材, 历史)
+   * one click away while giving the canvas the width back. Collapsed is the state
+   * that makes a 1080-wide poster comfortable on a laptop screen, so it is worth
+   * persisting rather than resetting on every load.
+   */
+  leftCollapsed: boolean
+  /**
+   * Which section the expanded left panel shows. The rail exposes the same two
+   * sections as icons; expanding lands on whichever one was last used.
+   */
+  leftView: 'copy' | 'assets' | 'history'
+  /**
    * The combination preset last applied, for the topbar select to echo back.
    *
    * `null` means no preset is active - the canvas may still resemble one, but the
@@ -35,6 +50,54 @@ export interface AppState {
    * into state.
    */
   presetId: string | null
+  /**
+   * Inset stroke around the finished poster. Off by default so an older document
+   * stays unchanged. Sizes are pixels on the authored canvas; export scales them
+   * with the poster.
+   */
+  edgeFrame: EdgeFrame
+}
+
+/** Stroke drawn inside the canvas edge, above type and pictures. */
+export interface EdgeFrame {
+  enabled: boolean
+  /** Gap from the canvas edge to the stroke, 0–40. */
+  inset: number
+  /** Stroke width, 1–12. */
+  thickness: number
+  /** Corner radius, 0–40. */
+  radius: number
+  /** `#RRGGBB`. */
+  color: string
+}
+
+export const DEFAULT_EDGE_FRAME: EdgeFrame = {
+  enabled: false,
+  inset: 8,
+  thickness: 2,
+  radius: 16,
+  color: '#FFFFFF',
+}
+
+function clampEdge(value: unknown, min: number, max: number, fallback: number): number {
+  const n = typeof value === 'number' ? value : Number(value)
+  if (!Number.isFinite(n)) return fallback
+  return Math.min(max, Math.max(min, Math.round(n)))
+}
+
+/** Fill a saved stroke from defaults and keep each number inside its slider range. */
+export function mergeEdgeFrame(saved: unknown): EdgeFrame {
+  const base = DEFAULT_EDGE_FRAME
+  if (!saved || typeof saved !== 'object') return { ...base }
+  const raw = saved as Record<string, unknown>
+  const color = typeof raw.color === 'string' ? raw.color.trim() : ''
+  return {
+    enabled: raw.enabled === true,
+    inset: clampEdge(raw.inset, 0, 40, base.inset),
+    thickness: clampEdge(raw.thickness, 1, 12, base.thickness),
+    radius: clampEdge(raw.radius, 0, 40, base.radius),
+    color: /^#[0-9A-Fa-f]{6}$/.test(color) ? color.toUpperCase() : base.color,
+  }
 }
 
 export function frameOf(state: AppState): Frame {
@@ -55,8 +118,6 @@ export function ratioClassOf(state: AppState): RatioClass {
 }
 
 type Listener = (state: AppState, previous: AppState) => void
-
-const STORAGE_KEY = 'banner.project.v1'
 
 export class Store {
   private state: AppState
@@ -104,36 +165,61 @@ export class Store {
   }
 
   persist(): void {
-    try {
-      const { brandTheme: _b, ...rest } = this.state
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(rest))
-    } catch {
-      // Private mode or quota: the tool still works, just without autosave.
-    }
+    // The current document is the saved document: the workspace holds the list, and
+    // whatever is on the canvas is one entry in it. No explicit save action exists.
+    saveDoc(this.state)
   }
 
   static restore(assets: BrandAsset[]): AppState {
     const base = defaultState()
     try {
-      const raw = localStorage.getItem(STORAGE_KEY)
+      // First run after the workspace landed: adopt the old single slot so nobody
+      // loses the poster they were working on.
+      if (!hasWorkspace()) {
+        const migrated = migrateLegacy((raw) => normalize(JSON.parse(raw), base, assets))
+        if (migrated) return normalize(migrated, base, assets)
+      }
+
+      const activeId = getActiveId()
+      if (!activeId) {
+        // No index at all yet: start a blank document so the canvas always has one.
+        createDoc(base)
+        return base
+      }
+
+      const raw = loadDoc(activeId)
       if (!raw) return base
-      const parsed = JSON.parse(raw) as Partial<AppState>
-      const known = new Set(assets.map((a) => a.id))
-      const assign: AssetMap = {}
-      for (const [slot, id] of Object.entries(parsed.assets ?? {})) {
-        if (typeof id === 'string' && known.has(id)) assign[slot] = id
-      }
-      return {
-        ...base,
-        ...parsed,
-        copy: mergeCopy(base.copy, parsed.copy),
-        assets: assign,
-        favorites: parsed.favorites?.length ? parsed.favorites : base.favorites,
-        colorOverrides: mergeColorOverrides(parsed.colorOverrides),
-      }
+      return normalize(raw, base, assets)
     } catch {
       return base
     }
+  }
+}
+
+/**
+ * Coerce a saved document onto the current schema.
+ *
+ * Used both for the active document and for the pre-workspace migration, so the
+ * normalisation rules only live in one place.
+ */
+function normalize(
+  parsed: Partial<AppState>,
+  base: AppState,
+  assets: BrandAsset[],
+): AppState {
+  const known = new Set(assets.map((a) => a.id))
+  const assign: AssetMap = {}
+  for (const [slot, id] of Object.entries(parsed.assets ?? {})) {
+    if (typeof id === 'string' && known.has(id)) assign[slot] = id
+  }
+  return {
+    ...base,
+    ...parsed,
+    copy: mergeCopy(base.copy, parsed.copy),
+    assets: assign,
+    favorites: parsed.favorites?.length ? parsed.favorites : base.favorites,
+    colorOverrides: mergeColorOverrides(parsed.colorOverrides),
+    edgeFrame: mergeEdgeFrame(parsed.edgeFrame),
   }
 }
 
@@ -225,7 +311,12 @@ export function defaultState(): AppState {
     zoom: 'fit',
     showSlots: false,
     outline: false,
+    // Collapsed on first load: the canvas is the work surface, and a 1080-wide
+    // poster needs the width more than the field list does.
+    leftCollapsed: true,
+    leftView: 'copy',
     presetId: null,
+    edgeFrame: { ...DEFAULT_EDGE_FRAME },
   }
 }
 

@@ -115,6 +115,8 @@ const STANDARD = [
 
 export interface ColorPickerOptions {
   role: ColorRole
+  /** Header text. Defaults to the role's own label. */
+  label?: string
   theme: Theme
   /** Currently applied colour for this role (override or theme default). */
   current: string
@@ -170,7 +172,7 @@ function cell(color: string, title: string, onPick: (c: string) => void): HTMLBu
 /** Build the popover and return a function that positions it under `anchor`. */
 export function openColorPicker(anchor: HTMLElement, opts: ColorPickerOptions): void {
   closePopover()
-  const { role, theme, current, overridden, onPick, onReset } = opts
+  const { role, label, theme, current, overridden, onPick, onReset } = opts
   const paper = theme.tokens.paper
 
   const root = document.createElement('div')
@@ -186,7 +188,7 @@ export function openColorPicker(anchor: HTMLElement, opts: ColorPickerOptions): 
   // ------------------------------------------------------------ header
   const head = document.createElement('div')
   head.className = 'cp-head'
-  head.innerHTML = `<span class="cp-title">${ROLE_LABEL[role]}</span>
+  head.innerHTML = `<span class="cp-title">${label ?? ROLE_LABEL[role]}</span>
     <button class="cp-close" type="button" aria-label="关闭">×</button>`
   head.querySelector('.cp-close')?.addEventListener('click', closePopover)
   root.appendChild(head)

@@ -1,7 +1,7 @@
 import { domToCanvas } from 'modern-screenshot'
 import type { Options } from 'modern-screenshot'
 import type { BrandAsset, ColorRole, CopyModel, Frame, PosterLayout, Theme } from '../poster/types'
-import type { AppState } from './state'
+import type { AppState, EdgeFrame } from './state'
 import { findLayout, LAYOUTS } from '../poster/registry'
 import {
   renderPoster,
@@ -34,6 +34,7 @@ export interface PosterSpec {
   assets: Record<string, string>
   assetById: (id: string) => BrandAsset | undefined
   colorOverrides?: Partial<Record<ColorRole, string>>
+  edgeFrame?: EdgeFrame
 }
 
 /**
@@ -45,7 +46,7 @@ export interface PosterSpec {
  * the one being measured.
  */
 function buildPosterNode(spec: PosterSpec): { node: HTMLElement; host: HTMLElement } {
-  const { layout, theme, copy, frame, assets, assetById, colorOverrides } = spec
+  const { layout, theme, copy, frame, assets, assetById, colorOverrides, edgeFrame } = spec
   const { html, classes } = renderPoster({
     layout,
     theme,
@@ -54,6 +55,7 @@ function buildPosterNode(spec: PosterSpec): { node: HTMLElement; host: HTMLEleme
     assets,
     assetById,
     colorOverrides,
+    edgeFrame,
   })
   const node = document.createElement('article')
   node.className = classes

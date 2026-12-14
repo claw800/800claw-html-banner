@@ -22,6 +22,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { unlockEditor } from './lib/unlock-editor.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
@@ -76,6 +77,7 @@ async function main() {
   })
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } })
 
+  await unlockEditor(page)
   await page.goto(devUrl, { waitUntil: 'networkidle' })
   await page.waitForFunction(() => Boolean(window.__banner?.poster()), null, { timeout: 20000 })
 

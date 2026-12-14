@@ -3,6 +3,7 @@ import { COLOR_ROLES, DEFAULT_ROLE_TOKEN } from './types'
 import { typeScale } from '../ratios/typography'
 import { mixHex, maxSafeRatio } from '../themes/color'
 import { accentMarkup } from './primitives'
+import { mergeEdgeFrame, type EdgeFrame } from '../app/state'
 
 const GRADIENT_MIN_BODY_CONTRAST = 5.2
 const GRADIENT_MIN_ON_ACCENT_CONTRAST = 4.5
@@ -168,6 +169,8 @@ export interface RenderInput {
   showSlots?: boolean
   /** Per-role colour overrides from the picker. Absent role = follow theme. */
   colorOverrides?: Partial<Record<ColorRole, string>>
+  /** Inset stroke. Absent or disabled draws nothing. */
+  edgeFrame?: EdgeFrame
 }
 
 /**
@@ -203,5 +206,18 @@ export function renderPoster(input: RenderInput): { html: string; classes: strin
   ]
     .filter(Boolean)
     .join(' ')
-  return { html: body, classes }
+  return { html: body + edgeOverlay(input.edgeFrame), classes }
+}
+
+/** One overlay node, or nothing when the stroke is off. */
+function edgeOverlay(edge: EdgeFrame | undefined): string {
+  const frame = mergeEdgeFrame(edge)
+  if (!frame.enabled) return ''
+  const style = [
+    `--edge-inset:${frame.inset}px`,
+    `--edge-thickness:${frame.thickness}px`,
+    `--edge-radius:${frame.radius}px`,
+    `--edge-color:${frame.color}`,
+  ].join(';')
+  return `<div class="poster-edge" style="${style}" aria-hidden="true"></div>`
 }

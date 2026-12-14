@@ -9,6 +9,7 @@
 import path from 'node:path'
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { unlockEditor } from './lib/unlock-editor.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const CHROMES = [
@@ -22,6 +23,7 @@ const { chromium } = await import('playwright')
 const exe = CHROMES.find((p) => existsSync(p))
 const browser = await chromium.launch({ headless: true, ...(exe ? { executablePath: exe } : {}) })
 const page = await browser.newPage({ viewport: { width: 1500, height: 900 } })
+await unlockEditor(page)
 await page.goto(process.env.BANNER_URL ?? 'http://127.0.0.1:5411/', { waitUntil: 'networkidle' })
 await page.waitForFunction(() => Boolean(window.__banner?.poster()))
 

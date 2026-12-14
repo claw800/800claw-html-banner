@@ -49,6 +49,7 @@ ${ROOT} { display: grid; padding: 0; position: relative; }
    cover and scales with the canvas from there. */
 .L-plain-left .pl-body { padding-left: calc(var(--pad) + var(--fs-body) * 0.6); }
 .L-plain-right .pl-body { padding-right: calc(var(--pad) + var(--fs-body) * 0.6); }
+.pl-col > .t-eyebrow { justify-self: stretch; max-width: 100%; }
 .pl-col {
   display: grid;
   gap: calc(var(--gap) * 0.8);

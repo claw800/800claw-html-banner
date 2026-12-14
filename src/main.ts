@@ -2,8 +2,8 @@ import './poster/styles/base.css'
 import './app/ui.css'
 
 import { mountLayoutStyles } from './poster/styles/mount'
-import { Store, defaultState, exportProject, frameOf, importProject } from './app/state'
-import type { AppState } from './app/state'
+import { Store, defaultState, exportProject, frameOf, importProject, mergeEdgeFrame, DEFAULT_EDGE_FRAME } from './app/state'
+import type { AppState, EdgeFrame } from './app/state'
 import { SAMPLE_COPY, cloneCopy } from './app/sample'
 import { renderPoster, frameVars, themeVars, titleLineHeightVar, resolveTextColors, textColorVars } from './poster/render'
 import { openColorPicker } from './app/color-picker'
@@ -41,8 +41,28 @@ import {
 } from './app/exporter'
 import { recommend } from './app/recommender'
 import { PRESETS } from './app/presets'
+import {
+  autoName,
+  createDoc,
+  deleteDoc,
+  duplicateDoc,
+  getActiveId,
+  listDocs,
+  loadDoc,
+  renameDoc,
+  setActiveId,
+} from './app/workspace'
 import { autoFit } from './poster/fit'
 import { setFontWarningSink, verifyFonts } from './fonts'
+import {
+  LoginError,
+  SESSION_STORAGE_KEY,
+  accountLabel,
+  browserSession,
+  DEFAULT_API_BASE,
+  type CustomerProfile,
+} from './app/session'
+import { capturePoster, restorePosterPatch, runPosterTurn, type PosterSnapshot } from './app/copilot'
 
 const FALLBACK_FONTS = ['Noto Sans SC', 'HarmonyOS Sans SC', 'Noto Serif SC', 'Microsoft YaHei']
 
@@ -52,6 +72,7 @@ let lastBrandTheme: Theme | null = null
 let toastTimer = 0
 
 const store = new Store()
+const session = browserSession()
 const assetIndex = new Map<string, BrandAsset>()
 
 function assetById(id: string): BrandAsset | undefined {
@@ -109,6 +130,7 @@ function mountPoster(): void {
     // Reveal optional empty wells so every layout has a clickable entry point.
     showSlots: state.showSlots,
     colorOverrides: state.colorOverrides,
+    edgeFrame: state.edgeFrame,
   })
 
   const stage = document.getElementById('stage')
@@ -161,9 +183,9 @@ function mountPoster(): void {
         asset ? ' stage__slot--set' : ''
       }" data-slot-pick="${escapeAttr(img.slot)}" type="button" title="${
         asset ? `${img.label}：${escapeAttr(asset.name)}（点击更换）` : `为「${img.label}」选择图片`
-      }"><span class="stage__slot-dot" aria-hidden="true"></span>${escapeHtml(
+      }"><span class="stage__slot-dot" aria-hidden="true"></span><span class="stage__slot-label">${escapeHtml(
         shortSlotLabel(img.label),
-      )}${name ? `<span class="stage__slot-name">${escapeHtml(name)}</span>` : ''}</button>`
+      )}</span>${name ? `<span class="stage__slot-name">${escapeHtml(name)}</span>` : ''}</button>`
     })
     .join('')
   bar.innerHTML = `
@@ -274,15 +296,116 @@ function fitStage(): void {
 
 // ------------------------------------------------------------------ left panel
 
+/**
+ * The rail: two section switches plus the collapse toggle.
+ *
+ * Icons only when folded, icons plus a label when open. The rail never scrolls and
+ * never reflows with content, so a click always lands where it did last time.
+ */
+function renderRail(): void {
+  const rail = document.getElementById('rail')
+  if (!rail) return
+  const state = store.get()
+  const collapsed = state.leftCollapsed
+  const items: { id: AppState['leftView']; icon: string; label: string }[] = [
+    { id: 'copy', icon: '✎', label: '文案' },
+    { id: 'assets', icon: '▤', label: '素材库' },
+    { id: 'history', icon: '◷', label: '历史' },
+  ]
+
+  rail.innerHTML = `
+    <div class="rail__top">
+      ${items
+        .map(
+          (it) => `<button class="rail__btn${
+            !collapsed && state.leftView === it.id ? ' rail__btn--on' : ''
+          }" data-left-view="${it.id}" type="button" title="${it.label}">
+            <span class="rail__icon" aria-hidden="true">${it.icon}</span>
+            <span class="rail__label">${it.label}</span>
+          </button>`,
+        )
+        .join('')}
+    </div>
+    <div class="rail__bottom">
+      <button class="rail__btn rail__btn--toggle" data-act="toggle-left" type="button"
+        title="${collapsed ? '展开左栏' : '收起左栏'}">
+        <span class="rail__icon" aria-hidden="true">${collapsed ? '›' : '‹'}</span>
+        <span class="rail__label">${collapsed ? '展开' : '收起'}</span>
+      </button>
+    </div>
+  `
+
+  // Clicking the active section folds the panel: one control that both opens and
+  // closes, so the rail never has a dead-looking button.
+  rail.querySelectorAll<HTMLElement>('[data-left-view]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const view = (btn.dataset.leftView ?? 'copy') as AppState['leftView']
+      const cur = store.get()
+      if (!cur.leftCollapsed && cur.leftView === view) {
+        store.set({ leftCollapsed: true })
+        return
+      }
+      store.set({ leftCollapsed: false, leftView: view })
+    })
+  })
+  rail
+    .querySelector('[data-act="toggle-left"]')
+    ?.addEventListener('click', () => {
+      const cur = store.get()
+      store.set({ leftCollapsed: !cur.leftCollapsed })
+    })
+}
+
 function renderLeft(): void {
   const panel = document.getElementById('panel-left')
   if (!panel) return
+  const state = store.get()
+
+  const workspace = document.getElementById('workspace')
+  if (workspace) {
+    workspace.dataset.left = state.leftCollapsed ? 'collapsed' : 'expanded'
+    workspace.dataset.view = state.leftView
+  }
+  renderRail()
+
+  if (state.leftCollapsed) {
+    // Nothing to render: the rail is the whole panel. Clearing the markup also
+    // removes duplicate ids that a stale view could otherwise leave behind.
+    panel.hidden = true
+    panel.innerHTML = ''
+    return
+  }
+  panel.hidden = false
+
+  if (state.leftView === 'assets') {
+    renderLeftAssets(panel)
+    return
+  }
+  if (state.leftView === 'history') {
+    renderLeftHistory(panel)
+    return
+  }
+  renderLeftCopy(panel)
+}
+
+/** The copy fields. This is the view the editor spends its time in. */
+function renderLeftCopy(panel: HTMLElement): void {
   const state = store.get()
   const layout = findLayout(state.layoutId)
   const frame = frameOf(state)
   const scale = typeScale(frame)
 
   panel.innerHTML = `
+    <div class="group docbar">
+      <div class="docbar__row">
+        <button class="docbar__name" data-act="open-history" type="button" title="查看全部作品">
+          <span class="docbar__label">${escapeHtml(currentName(state))}</span>
+          <span class="docbar__caret" aria-hidden="true"></span>
+        </button>
+        <button class="docbar__menu" data-act="new-doc" type="button" title="新建作品">＋</button>
+      </div>
+    </div>
+
     <div class="group">
       <div class="group__head">
         <h2>文案</h2>
@@ -291,9 +414,10 @@ function renderLeft(): void {
       ${field('eyebrow', '小标题 / 眉题', '2026 秋季新品', layout.limits.eyebrow, 'input', undefined, 'eyebrow')}
       ${field('title', '大标题（可换行）', '一句话主张', layout.limits.title, 'textarea', '用 [方括号] 标记要强调的词，会显示主题强调色', 'title')}
       ${field('subtitle', '副标题', '补充一句', layout.limits.subtitle, 'input', undefined, 'subtitle')}
+      ${field('footer', '落款 / 页脚', '品牌名 · 日期', layout.limits.footer, 'input', undefined, 'footer')}
+      <hr class="field-sep" />
       ${field('body', '辅助文案', '两三句说明', layout.limits.body, 'textarea', undefined, 'body')}
       ${field('cta', '行动按钮', '立即购买', layout.limits.cta, 'input', undefined, 'cta')}
-      ${field('footer', '落款 / 页脚', '品牌名 · 日期', layout.limits.footer, 'input', undefined, 'footer')}
     </div>
 
     <div class="group">
@@ -332,6 +456,150 @@ function renderLeft(): void {
 }
 
 /**
+ * The asset library.
+ *
+ * This is the same tray the right panel used to carry, moved here so the right panel
+ * only holds the decisions that shape the poster (canvas, theme, layout) and the
+ * things you handle while writing (copy, images) live together on the left.
+ */
+function renderLeftAssets(panel: HTMLElement): void {
+  panel.innerHTML = `
+    <div class="group">
+      <div class="group__head">
+        <h2>素材库</h2>
+        <button class="link" data-act="upload" type="button">上传</button>
+      </div>
+      <div class="tray">
+        ${
+          assets.length
+            ? assets
+                .map(
+                  (a) => `<div class="tray__item" draggable="true" data-asset="${a.id}" title="${escapeAttr(
+                    `${a.name} · ${a.w}×${a.h}${a.hasAlpha ? ' · 含透明通道' : ''}\n拖到海报图位上即可指派`,
+                  )}">
+              <img src="${a.dataUrl}" alt="${escapeAttr(a.name)}" />
+              <span class="tray__role">${roleLabel(a.role)}</span>
+              <button class="tray__del" data-del="${a.id}" type="button" aria-label="删除">×</button>
+            </div>`,
+                )
+                .join('')
+            : `<p class="empty">还没有素材。上传 logo、IP 形象、产品图或背景图后，拖到海报图位上即可。</p>`
+        }
+      </div>
+      <p class="hint">拖动缩略图到画布的图位上即可指派；点击右上角的图位按钮也能更换。</p>
+    </div>
+  `
+  bindAssetsPanel(panel)
+}
+
+/** The document history, as a list rather than a drawer. */
+function renderLeftHistory(panel: HTMLElement): void {
+  const docs = listDocs()
+  const activeId = getActiveId()
+  panel.innerHTML = `
+    <div class="group">
+      <div class="group__head">
+        <h2>历史作品</h2>
+        <button class="link" data-act="new-doc" type="button">新建</button>
+      </div>
+      <div class="doclist">
+        ${docs
+          .map(
+            (d) => `<div class="doclist__item${d.id === activeId ? ' doclist__item--on' : ''}">
+              <button class="doclist__open" data-open-doc="${escapeAttr(d.id)}" type="button">
+                <span class="doclist__name">${escapeHtml(d.name)}</span>
+                <span class="doclist__meta">${formatUpdatedAt(d.updatedAt)}${
+                  d.id === activeId ? ' · 当前' : ''
+                }</span>
+              </button>
+              <div class="doclist__acts">
+                <button class="doclist__act" data-dup-doc="${escapeAttr(d.id)}" type="button" title="复制一份">复制</button>
+                <button class="doclist__act" data-rename-doc="${escapeAttr(d.id)}" type="button" title="重命名">改名</button>
+                <button class="doclist__act doclist__act--del" data-del-doc="${escapeAttr(d.id)}" type="button" title="删除">删除</button>
+              </div>
+            </div>`,
+          )
+          .join('')}
+      </div>
+      <p class="hint">${docs.length} 份 · 自动保存，切换不丢失</p>
+    </div>
+  `
+  bindHistoryPanel(panel)
+}
+
+/** Tray interactions, shared by the rail view and anything else that renders it. */
+function bindAssetsPanel(panel: HTMLElement): void {
+  panel.querySelectorAll<HTMLElement>('[data-act]').forEach((el) => {
+    el.addEventListener('click', () => handleRightAction(el.dataset.act ?? ''))
+  })
+  panel.querySelectorAll<HTMLElement>('[data-del]').forEach((el) => {
+    el.addEventListener('click', async (ev) => {
+      ev.stopPropagation()
+      await removeAsset(el.dataset.del ?? '')
+    })
+  })
+  panel.querySelectorAll<HTMLElement>('.tray__item').forEach((el) => {
+    el.addEventListener('dragstart', (ev) => {
+      const id = (el as HTMLElement).dataset.asset ?? ''
+      const dt = (ev as DragEvent).dataTransfer
+      dt?.setData('text/asset-id', id)
+      dt?.setData('text/plain', id)
+    })
+  })
+}
+
+/** History actions, shared by the rail view and the history drawer. */
+function bindHistoryPanel(panel: HTMLElement): void {
+  panel.querySelectorAll<HTMLElement>('[data-open-doc]').forEach((el) => {
+    el.addEventListener('click', () => openDoc(el.dataset.openDoc ?? ''))
+  })
+  panel.querySelectorAll<HTMLElement>('[data-dup-doc]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const copy = duplicateDoc(el.dataset.dupDoc ?? '')
+      if (!copy) {
+        toast('复制失败', 'error')
+        return
+      }
+      openDoc(copy.id)
+      toast(`已复制为「${copy.name}」`)
+    })
+  })
+  panel.querySelectorAll<HTMLElement>('[data-rename-doc]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.renameDoc ?? ''
+      const current = listDocs().find((d) => d.id === id)
+      const name = window.prompt('作品名称', current?.name ?? '')
+      if (name === null) return
+      renameDoc(id, name)
+      rebuildLeft()
+    })
+  })
+  panel.querySelectorAll<HTMLElement>('[data-del-doc]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.delDoc ?? ''
+      const target = listDocs().find((d) => d.id === id)
+      if (listDocs().length <= 1) {
+        toast('至少要保留一份作品', 'warn')
+        return
+      }
+      if (!window.confirm(`删除「${target?.name ?? ''}」？此操作不可撤销。`)) return
+      const wasActive = id === getActiveId()
+      deleteDoc(id)
+      if (wasActive) {
+        store.set(restoreWithViewPrefs(), { persist: false })
+        renderAll()
+        return
+      }
+      rebuildLeft()
+      toast('已删除')
+    })
+  })
+  panel.querySelectorAll<HTMLElement>('[data-act="new-doc"]').forEach((el) => {
+    el.addEventListener('click', newDoc)
+  })
+}
+
+/**
  * Refresh the read-only metrics block without touching the inputs.
  *
  * The left panel is deliberately NOT rebuilt from the store subscription. Every
@@ -341,9 +609,19 @@ function renderLeft(): void {
  * (layout change, preset swap, fill-sample).
  */
 function refreshLeftMeta(): void {
+  const state = store.get()
+
+  // The document name follows the headline while the user has not renamed it, so it
+  // has to be refreshed in place: rebuilding the panel here would blur the input that
+  // triggered the change.
+  const nameEl = document.querySelector<HTMLElement>('#panel-left .docbar__label')
+  if (nameEl) {
+    const next = currentName(state)
+    if (nameEl.textContent !== next) nameEl.textContent = next
+  }
+
   const host = document.querySelector<HTMLElement>('#panel-left .group--meta .metrics')
   if (!host) return
-  const state = store.get()
   const frame = frameOf(state)
   const scale = typeScale(frame)
   const values = [
@@ -653,11 +931,64 @@ function bindLeft(panel: HTMLElement): void {
         rebuildLeft()
         toast('已填入示例文案')
       }
+      if (el.dataset.act === 'open-history') openHistory()
+      if (el.dataset.act === 'new-doc') newDoc()
     })
   })
 }
 
 // ------------------------------------------------------------------ right panel
+
+function edgeSlider(
+  label: string,
+  key: 'inset' | 'thickness' | 'radius',
+  value: number,
+  min: number,
+  max: number,
+  enabled: boolean,
+): string {
+  return `<label class="edge-row">
+    <span>${label}</span>
+    <input type="range" min="${min}" max="${max}" step="1" value="${value}" data-edge="${key}" ${
+      enabled ? '' : 'disabled'
+    } />
+    <span data-edge-readout="${key}">${value}</span>
+  </label>`
+}
+
+function paintEdgeSwatch(btn: HTMLButtonElement, color: string): void {
+  btn.style.setProperty('--sw', color)
+  btn.title = `描边颜色 ${color}`
+  btn.classList.toggle('swatch-btn--set', color !== DEFAULT_EDGE_FRAME.color)
+}
+
+function applyEdge(patch: Partial<EdgeFrame>): EdgeFrame {
+  const next = mergeEdgeFrame({ ...store.get().edgeFrame, ...patch })
+  store.set({ edgeFrame: next })
+  return next
+}
+
+/** The stroke sliders are not rebuilt on every edit, so an assistant change has to land on them. */
+function syncEdgeControls(): void {
+  const panel = document.getElementById('panel-right')
+  if (!panel) return
+  const edge = store.get().edgeFrame
+  const enabled = panel.querySelector<HTMLInputElement>('[data-edge="enabled"]')
+  if (enabled) enabled.checked = edge.enabled
+  for (const key of ['inset', 'thickness', 'radius'] as const) {
+    const range = panel.querySelector<HTMLInputElement>(`[data-edge="${key}"]`)
+    const readout = panel.querySelector(`[data-edge-readout="${key}"]`)
+    if (range) {
+      range.value = String(edge[key])
+      range.disabled = !edge.enabled
+    }
+    if (readout) readout.textContent = String(edge[key])
+  }
+  const color = panel.querySelector<HTMLButtonElement>('[data-edge="color"]')
+  if (!color) return
+  color.disabled = !edge.enabled
+  paintEdgeSwatch(color, edge.color)
+}
 
 function renderRight(): void {
   const panel = document.getElementById('panel-right')
@@ -690,6 +1021,25 @@ function renderRight(): void {
       <p class="hint ratio-note">${frame.w} × ${frame.h} · ${ratioLabel(frame.w, frame.h)} · ${
         frame.ratioClass
       }${state.customSize ? ' · 自定义' : ''}</p>
+    </div>
+
+    <div class="group">
+      <div class="group__head">
+        <h2>描边</h2>
+      </div>
+      <label class="switch">
+        <input type="checkbox" data-edge="enabled" ${state.edgeFrame.enabled ? 'checked' : ''} />
+        <span>显示描边</span>
+      </label>
+      ${edgeSlider('边距', 'inset', state.edgeFrame.inset, 0, 40, state.edgeFrame.enabled)}
+      ${edgeSlider('粗细', 'thickness', state.edgeFrame.thickness, 1, 12, state.edgeFrame.enabled)}
+      ${edgeSlider('圆角', 'radius', state.edgeFrame.radius, 0, 40, state.edgeFrame.enabled)}
+      <div class="edge-color">
+        <span>颜色</span>
+        <button class="swatch-btn${state.edgeFrame.color === DEFAULT_EDGE_FRAME.color ? '' : ' swatch-btn--set'}" type="button"
+          data-edge="color" title="描边颜色 ${state.edgeFrame.color}" style="--sw:${state.edgeFrame.color}"
+          ${state.edgeFrame.enabled ? '' : 'disabled'}></button>
+      </div>
     </div>
 
     <div class="group">
@@ -744,34 +1094,6 @@ function renderRight(): void {
           ${rows}
         </div>`
       }).join('')}
-    </div>
-
-    <div class="group">
-      <div class="group__head">
-        <h2>品牌素材</h2>
-        <button class="link" data-act="upload" type="button">上传</button>
-      </div>
-      <div class="tray">
-        ${
-          assets.length
-            ? assets
-                .map(
-                  (a) => `<div class="tray__item" draggable="true" data-asset="${a.id}" title="${escapeAttr(
-                    `${a.name} · ${a.w}×${a.h}${a.hasAlpha ? ' · 含透明通道' : ''}\n拖到海报图位上即可指派`,
-                  )}">
-              <img src="${a.dataUrl}" alt="${escapeAttr(a.name)}" />
-              <span class="tray__role">${roleLabel(a.role)}</span>
-              <button class="tray__del" data-del="${a.id}" type="button" aria-label="删除">×</button>
-            </div>`,
-                )
-                .join('')
-            : `<p class="empty">还没有素材。上传 logo、IP 形象、产品图或背景图后，拖到海报图位上即可。</p>`
-        }
-      </div>
-      <label class="switch">
-        <input type="checkbox" data-flag="showSlots" ${state.showSlots ? 'checked' : ''} />
-        <span>显示图位轮廓</span>
-      </label>
     </div>
 
     <div class="group group--check">
@@ -829,25 +1151,43 @@ function bindRight(panel: HTMLElement): void {
   panel.querySelectorAll<HTMLElement>('[data-act]').forEach((el) => {
     el.addEventListener('click', () => handleRightAction(el.dataset.act ?? ''))
   })
-  panel.querySelectorAll<HTMLElement>('[data-del]').forEach((el) => {
-    el.addEventListener('click', async (ev) => {
-      ev.stopPropagation()
-      await removeAsset(el.dataset.del ?? '')
+  bindEdge(panel)
+}
+
+function bindEdge(panel: HTMLElement): void {
+  panel.querySelector<HTMLInputElement>('[data-edge="enabled"]')?.addEventListener('change', (ev) => {
+    const enabled = (ev.target as HTMLInputElement).checked
+    applyEdge({ enabled })
+    panel.querySelectorAll<HTMLInputElement | HTMLButtonElement>('[data-edge]').forEach((el) => {
+      if (el.dataset.edge === 'enabled') return
+      el.disabled = !enabled
     })
   })
-  panel.querySelectorAll<HTMLElement>('.tray__item').forEach((el) => {
-    el.addEventListener('dragstart', (ev) => {
-      const id = (el as HTMLElement).dataset.asset ?? ''
-      const dt = (ev as DragEvent).dataTransfer
-      dt?.setData('text/asset-id', id)
-      dt?.setData('text/plain', id)
+  panel.querySelectorAll<HTMLInputElement>('[data-edge="inset"], [data-edge="thickness"], [data-edge="radius"]').forEach(
+    (el) => {
+      el.addEventListener('input', () => {
+        const key = el.dataset.edge as 'inset' | 'thickness' | 'radius'
+        const value = Number(el.value)
+        const readout = panel.querySelector(`[data-edge-readout="${key}"]`)
+        if (readout) readout.textContent = String(value)
+        applyEdge({ [key]: value })
+      })
+    },
+  )
+  panel.querySelector<HTMLButtonElement>('[data-edge="color"]')?.addEventListener('click', () => {
+    const btn = panel.querySelector<HTMLButtonElement>('[data-edge="color"]')
+    if (!btn || btn.disabled) return
+    const state = store.get()
+    openColorPicker(btn, {
+      role: 'title',
+      label: '描边',
+      theme: activeTheme(state),
+      current: state.edgeFrame.color,
+      overridden: state.edgeFrame.color !== DEFAULT_EDGE_FRAME.color,
+      onPick: (color) => paintEdgeSwatch(btn, applyEdge({ color }).color),
+      onReset: () => paintEdgeSwatch(btn, applyEdge({ color: DEFAULT_EDGE_FRAME.color }).color),
     })
   })
-  panel
-    .querySelector<HTMLInputElement>('[data-flag="showSlots"]')
-    ?.addEventListener('change', (ev) => {
-      store.set({ showSlots: (ev.target as HTMLInputElement).checked })
-    })
 }
 
 function handleRightAction(act: string): void {
@@ -1439,6 +1779,7 @@ function specOf(state: AppState, frame: Frame): PosterSpec {
     assets: state.assets,
     assetById,
     colorOverrides: state.colorOverrides,
+    edgeFrame: state.edgeFrame,
   }
 }
 
@@ -1584,11 +1925,183 @@ function doImportJson(): void {
       if (!assets.some((a) => a.id === asset.id)) assets = [...assets, asset]
     }
     reindex()
-    store.set({ ...defaultState(), ...result.state })
+    store.set({
+      ...defaultState(),
+      ...result.state,
+      edgeFrame: mergeEdgeFrame(result.state.edgeFrame),
+    })
     renderAll()
     toast('项目已导入')
   })
   input.click()
+}
+
+// ------------------------------------------------------------------ workspace
+
+/** The active document's display name, for the bar at the top of the left panel. */
+function currentName(state: AppState): string {
+  const id = getActiveId()
+  const doc = listDocs().find((d) => d.id === id)
+  return doc?.name ?? autoName(state.copy.title, listDocs())
+}
+
+function formatUpdatedAt(ms: number): string {
+  const d = new Date(ms)
+  const now = new Date()
+  const sameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
+  const hh = String(d.getHours()).padStart(2, '0')
+  const mm = String(d.getMinutes()).padStart(2, '0')
+  if (sameDay) return `今天 ${hh}:${mm}`
+  return `${d.getMonth() + 1}月${d.getDate()}日 ${hh}:${mm}`
+}
+
+/**
+ * Load a document into the canvas.
+ *
+ * The outgoing document needs no explicit save: every keystroke already wrote it,
+ * which is what makes switching free of risk.
+ */
+/**
+ * Load the active document, keeping session-level UI preferences.
+ *
+ * `Store.restore()` returns the saved document, and that payload includes view
+ * state. Folding the panel and then creating or switching a document should not
+ * unfold it, and a chosen zoom should survive too - those belong to how the person
+ * is working, not to the poster they are working on.
+ */
+function restoreWithViewPrefs(): AppState {
+  const current = store.get()
+  const next = Store.restore(assets)
+  return {
+    ...next,
+    leftCollapsed: current.leftCollapsed,
+    leftView: current.leftView,
+    zoom: current.zoom,
+    showSlots: current.showSlots,
+    outline: current.outline,
+  }
+}
+
+function openDoc(id: string): void {
+  const state = loadDoc(id)
+  if (!state) {
+    toast('这份作品读不出来', 'error')
+    return
+  }
+  setActiveId(id)
+  store.set(restoreWithViewPrefs(), { persist: false })
+  renderAll()
+  closeDrawer()
+  toast(`已打开「${listDocs().find((d) => d.id === id)?.name ?? ''}」`)
+}
+
+function newDoc(): void {
+  // Seeded from the current canvas so the user keeps their theme and layout choices;
+  // the copy is the sample, which is the same starting point a cold boot gives.
+  const seed: AppState = { ...defaultState(), themeId: store.get().themeId, layoutId: store.get().layoutId }
+  const doc = createDoc(seed)
+  setActiveId(doc.id)
+  store.set(restoreWithViewPrefs(), { persist: false })
+  renderAll()
+  closeDrawer()
+  toast(`已新建「${doc.name}」`)
+}
+
+function openHistory(): void {
+  const drawer = document.getElementById('drawer')
+  if (!drawer) return
+  const docs = listDocs()
+  const activeId = getActiveId()
+
+  drawer.hidden = false
+  drawer.dataset.open = 'true'
+  drawer.innerHTML = `
+    <div class="drawer__panel">
+      <button class="drawer__close" data-act="close-drawer" type="button" aria-label="关闭">
+        <span aria-hidden="true">×</span><span class="visually-hidden">关闭</span>
+      </button>
+      <div class="drawer__head">
+        <h2>作品历史</h2>
+        <span class="hint">${docs.length} 份 · 自动保存</span>
+      </div>
+      <div class="drawer__body">
+        <div class="doclist">
+          ${docs
+            .map(
+              (d) => `<div class="doclist__item${d.id === activeId ? ' doclist__item--on' : ''}">
+                <button class="doclist__open" data-open-doc="${escapeAttr(d.id)}" type="button">
+                  <span class="doclist__name">${escapeHtml(d.name)}</span>
+                  <span class="doclist__meta">${formatUpdatedAt(d.updatedAt)}${
+                    d.id === activeId ? ' · 当前' : ''
+                  }</span>
+                </button>
+                <div class="doclist__acts">
+                  <button class="doclist__act" data-dup-doc="${escapeAttr(d.id)}" type="button" title="复制一份">复制</button>
+                  <button class="doclist__act" data-rename-doc="${escapeAttr(d.id)}" type="button" title="重命名">改名</button>
+                  <button class="doclist__act doclist__act--del" data-del-doc="${escapeAttr(d.id)}" type="button" title="删除">删除</button>
+                </div>
+              </div>`,
+            )
+            .join('')}
+        </div>
+        <div class="picker__foot">
+          <button class="btn btn--ghost" data-act="new-doc" type="button">新建作品</button>
+        </div>
+      </div>
+    </div>
+  `
+
+  drawer.querySelector('[data-act="close-drawer"]')?.addEventListener('click', closeDrawer)
+  drawer.querySelectorAll<HTMLElement>('[data-open-doc]').forEach((el) => {
+    el.addEventListener('click', () => openDoc(el.dataset.openDoc ?? ''))
+  })
+  drawer.querySelectorAll<HTMLElement>('[data-dup-doc]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const copy = duplicateDoc(el.dataset.dupDoc ?? '')
+      if (!copy) {
+        toast('复制失败', 'error')
+        return
+      }
+      openDoc(copy.id)
+      toast(`已复制为「${copy.name}」`)
+    })
+  })
+  drawer.querySelectorAll<HTMLElement>('[data-rename-doc]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.renameDoc ?? ''
+      const current = listDocs().find((d) => d.id === id)
+      const name = window.prompt('作品名称', current?.name ?? '')
+      if (name === null) return
+      renameDoc(id, name)
+      openHistory()
+      renderLeft()
+    })
+  })
+  drawer.querySelectorAll<HTMLElement>('[data-del-doc]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.delDoc ?? ''
+      const target = listDocs().find((d) => d.id === id)
+      if (listDocs().length <= 1) {
+        toast('至少要保留一份作品', 'warn')
+        return
+      }
+      if (!window.confirm(`删除「${target?.name ?? ''}」？此操作不可撤销。`)) return
+      const wasActive = id === getActiveId()
+      deleteDoc(id)
+      if (wasActive) {
+        store.set(restoreWithViewPrefs(), { persist: false })
+        renderAll()
+      }
+      openHistory()
+      toast('已删除')
+    })
+  })
+  drawer.querySelectorAll<HTMLElement>('[data-act="new-doc"]').forEach((el) => {
+    el.addEventListener('click', newDoc)
+  })
 }
 
 // ------------------------------------------------------------------ presets
@@ -1655,6 +2168,278 @@ function syncPresetSelection(next: AppState): void {
   sel.value = next.presetId ?? FALLBACK_PRESET_ID
 }
 
+// ------------------------------------------------------------------ account
+
+function syncAccountButton(): void {
+  const btn = document.getElementById('btn-account')
+  if (!btn) return
+  const current = session.read()
+  if (!current) {
+    btn.textContent = '登录'
+    btn.title = ''
+    return
+  }
+  btn.textContent = accountLabel(current.customer)
+  btn.title = current.customer.name
+    ? `${current.customer.name} · 查看账号`
+    : '查看账号'
+}
+
+/** Drop whatever the login card was showing, including a finished "登录中…" submit. */
+function resetLoginForm(): void {
+  const form = document.getElementById('gate')
+  if (form instanceof HTMLFormElement) form.reset()
+  const error = document.getElementById('login-error')
+  if (error) error.textContent = ''
+  const submit = document.getElementById('login-submit') as HTMLButtonElement | null
+  if (submit) {
+    submit.disabled = false
+    submit.textContent = '登录'
+  }
+}
+
+/** Show the editor only while a customer session is stored. */
+function applyAuth(): void {
+  const app = document.getElementById('app')
+  const wasIn = app?.dataset.auth === 'in'
+  const authed = Boolean(session.read())
+  if (app) app.dataset.auth = authed ? 'in' : 'out'
+  if (!authed) {
+    closeDrawer()
+    if (wasIn) resetLoginForm()
+  }
+  syncAccountButton()
+  if (authed && !wasIn) requestAnimationFrame(fitStage)
+}
+
+function openAccount(): void {
+  const current = session.read()
+  if (current) openSignedIn(current.customer)
+}
+
+function bindLoginForm(): void {
+  const form = document.getElementById('gate')
+  form?.addEventListener('submit', (ev) => {
+    ev.preventDefault()
+    const phone = (document.getElementById('login-phone') as HTMLInputElement | null)?.value ?? ''
+    const password = (document.getElementById('login-password') as HTMLInputElement | null)?.value ?? ''
+    void submitLogin(phone, password)
+  })
+}
+
+async function submitLogin(phone: string, password: string): Promise<void> {
+  const error = document.getElementById('login-error')
+  const submit = document.getElementById('login-submit') as HTMLButtonElement | null
+  if (error) error.textContent = ''
+  if (submit) {
+    submit.disabled = true
+    submit.textContent = '登录中…'
+  }
+  try {
+    const saved = await session.login(phone, password)
+    applyAuth()
+    resetLoginForm()
+    toast(`已登录 ${accountLabel(saved.customer)}`)
+  } catch (err) {
+    const message = err instanceof LoginError ? err.message : '登录失败，请稍后再试'
+    if (error) error.textContent = message
+    else toast(message, 'error')
+  } finally {
+    if (submit && document.getElementById('app')?.dataset.auth !== 'in') {
+      submit.disabled = false
+      submit.textContent = '登录'
+    }
+  }
+}
+
+function openSignedIn(customer: CustomerProfile): void {
+  const drawer = document.getElementById('drawer')
+  if (!drawer) return
+  const name = customer.name.trim()
+  drawer.hidden = false
+  drawer.dataset.open = 'true'
+  drawer.innerHTML = `
+    <div class="drawer__panel drawer__panel--narrow">
+      <button class="drawer__close" data-act="close-drawer" type="button" aria-label="关闭">
+        <span aria-hidden="true">×</span><span class="visually-hidden">关闭</span>
+      </button>
+      <div class="drawer__head">
+        <h2>账号</h2>
+      </div>
+      <div class="drawer__body">
+        <div class="account-card">
+          <b>${escapeHtml(accountLabel(customer))}</b>
+          ${name ? `<span>${escapeHtml(name)}</span>` : ''}
+        </div>
+        <p class="hint">退出后需要重新登录才能继续编辑。</p>
+        <div class="login-actions">
+          <button class="btn" id="btn-logout" type="button">退出登录</button>
+        </div>
+      </div>
+    </div>
+  `
+  drawer.querySelector('[data-act="close-drawer"]')?.addEventListener('click', closeDrawer)
+  drawer.querySelector('#btn-logout')?.addEventListener('click', () => confirmLogout(customer))
+}
+
+function confirmLogout(customer: CustomerProfile): void {
+  const drawer = document.getElementById('drawer')
+  if (!drawer) return
+  drawer.hidden = false
+  drawer.dataset.open = 'true'
+  drawer.innerHTML = `
+    <div class="drawer__panel drawer__panel--narrow">
+      <button class="drawer__close" data-act="close-drawer" type="button" aria-label="关闭">
+        <span aria-hidden="true">×</span><span class="visually-hidden">关闭</span>
+      </button>
+      <div class="drawer__head">
+        <h2>退出登录</h2>
+      </div>
+      <div class="drawer__body">
+        <p class="hint">确定退出 <b class="logout-account">${escapeHtml(accountLabel(customer))}</b>？退出后需要重新登录才能继续编辑。</p>
+        <div class="login-actions">
+          <button class="btn" id="btn-logout-cancel" type="button">取消</button>
+          <button class="btn btn--primary" id="btn-logout-confirm" type="button">退出登录</button>
+        </div>
+      </div>
+    </div>
+  `
+  drawer.querySelector('[data-act="close-drawer"]')?.addEventListener('click', closeDrawer)
+  drawer.querySelector('#btn-logout-cancel')?.addEventListener('click', () => openSignedIn(customer))
+  drawer.querySelector('#btn-logout-confirm')?.addEventListener('click', () => {
+    const confirm = drawer.querySelector('#btn-logout-confirm') as HTMLButtonElement | null
+    if (confirm) confirm.disabled = true
+    void session.logout().then(() => {
+      closeDrawer()
+      applyAuth()
+      toast('已退出')
+    })
+  })
+  ;(drawer.querySelector('#btn-logout-cancel') as HTMLButtonElement | null)?.focus()
+}
+
+// ------------------------------------------------------------------ copilot
+
+function copilotUrl(): string {
+  const fromEnv = import.meta.env.VITE_ADMIN_API_BASE
+  const base = (typeof fromEnv === 'string' && fromEnv.trim()) || DEFAULT_API_BASE
+  return `${base.replace(/\/+$/, '')}/banner-copilot`
+}
+
+function appendCopilot(kind: 'user' | 'assistant' | 'note', text: string): HTMLElement {
+  document.getElementById('copilot-hint')?.remove()
+  const log = document.getElementById('copilot-log')
+  const el = document.createElement('div')
+  el.className = `copilot__msg copilot__msg--${kind}`
+  el.textContent = text
+  log?.appendChild(el)
+  if (log) log.scrollTop = log.scrollHeight
+  return el
+}
+
+function reflectCopilot(patch: Partial<AppState>): void {
+  store.set(patch)
+  const state = store.get()
+  if ((patch.copy || patch.themeId) && !state.leftCollapsed && state.leftView === 'copy') {
+    rebuildLeft()
+  }
+  if (patch.edgeFrame) syncEdgeControls()
+}
+
+function bindCopilot(): void {
+  const form = document.getElementById('copilot-form') as HTMLFormElement | null
+  const input = document.getElementById('copilot-input') as HTMLTextAreaElement | null
+  const send = document.getElementById('copilot-send') as HTMLButtonElement | null
+  const revert = document.getElementById('copilot-revert') as HTMLButtonElement | null
+  if (!form || !input || !send || !revert) return
+
+  const history: { role: 'user' | 'assistant'; content: string }[] = []
+  let revertSnap: PosterSnapshot | null = null
+  let busy = false
+
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && !ev.shiftKey) {
+      ev.preventDefault()
+      form.requestSubmit()
+    }
+  })
+
+  revert.addEventListener('click', () => {
+    if (!revertSnap || busy) return
+    store.set(restorePosterPatch(revertSnap))
+    const state = store.get()
+    if (!state.leftCollapsed && state.leftView === 'copy') rebuildLeft()
+    syncEdgeControls()
+    revertSnap = null
+    revert.disabled = true
+    appendCopilot('note', '已撤销本轮修改')
+  })
+
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault()
+    const text = input.value.trim()
+    if (!text || busy) return
+    busy = true
+    input.value = ''
+    input.disabled = true
+    send.disabled = true
+    revert.disabled = true
+    appendCopilot('user', text)
+    const snap = capturePoster(store.get())
+    let bubble: HTMLElement | null = null
+    let changed = false
+    void session
+      .accessToken()
+      .then((token) => {
+        if (!token) throw new Error('请重新登录')
+        return runPosterTurn({
+          url: copilotUrl(),
+          token,
+          history,
+          userText: text,
+          state: () => store.get(),
+          assets,
+          brandAvailable: Boolean(brandTheme),
+          apply: (patch) => {
+            reflectCopilot(patch)
+            changed = true
+          },
+          onText: (reply) => {
+            if (!bubble) bubble = appendCopilot('assistant', reply)
+            else bubble.textContent = reply
+            const log = document.getElementById('copilot-log')
+            if (log) log.scrollTop = log.scrollHeight
+          },
+          onNote: (note) => {
+            if (note.startsWith('已更新')) changed = true
+            appendCopilot('note', note)
+          },
+        })
+      })
+      .then((result) => {
+        const assistant = result.assistant || (result.changed || changed ? '已更新海报。' : '')
+        if (assistant) {
+          if (!bubble) appendCopilot('assistant', assistant)
+          else if (!bubble.textContent) bubble.textContent = assistant
+          history.push({ role: 'user', content: text }, { role: 'assistant', content: assistant })
+        }
+        if (result.changed || changed) revertSnap = snap
+      })
+      .catch((err: unknown) => {
+        const message = err instanceof Error ? err.message : '助手暂时不可用'
+        appendCopilot('note', message)
+        if (changed) revertSnap = snap
+      })
+      .finally(() => {
+        busy = false
+        input.disabled = false
+        send.disabled = false
+        revert.disabled = !revertSnap
+        input.focus()
+      })
+  })
+}
+
 // ------------------------------------------------------------------ wiring
 
 function renderAll(): void {
@@ -1697,6 +2482,15 @@ async function boot(): Promise<void> {
     refreshLeftMeta()
     runChecks()
     syncPresetSelection(next)
+    // Folding, unfolding, and switching sections all change the left panel's markup
+    // itself, so those are the changes that must rebuild it.
+    if (
+      prev.leftCollapsed !== next.leftCollapsed ||
+      prev.leftView !== next.leftView
+    ) {
+      rebuildLeft()
+      requestAnimationFrame(fitStage)
+    }
     if (rightPanelNeedsRebuild(prev, next)) rebuildRight()
   })
 
@@ -1718,6 +2512,20 @@ async function boot(): Promise<void> {
 
   document.getElementById('btn-export')?.addEventListener('click', () => void doExportPng())
   document.getElementById('btn-copy')?.addEventListener('click', () => void doCopyPng())
+  document.getElementById('btn-account')?.addEventListener('click', openAccount)
+  bindLoginForm()
+  bindCopilot()
+  session.subscribe(() => applyAuth())
+  applyAuth()
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === SESSION_STORAGE_KEY) applyAuth()
+  })
+  // A stored access token may already be inside its expiry window. A rejected
+  // refresh clears the session and returns to the login gate.
+  void session.refresh().finally(() => applyAuth())
+  if (!session.read()) {
+    ;(document.getElementById('login-phone') as HTMLInputElement | null)?.focus()
+  }
   document.getElementById('btn-contact')?.addEventListener('click', () => void doContactSheet())
   document.getElementById('btn-export-json')?.addEventListener('click', doExportJson)
   document.getElementById('btn-import')?.addEventListener('click', doImportJson)
@@ -1728,6 +2536,7 @@ async function boot(): Promise<void> {
   // (Escape is left unbound for the same reason - see the keydown handler below.)
 
   window.addEventListener('keydown', (ev) => {
+    if (document.getElementById('app')?.dataset.auth !== 'in') return
     if ((ev.metaKey || ev.ctrlKey) && ev.shiftKey && ev.key.toLowerCase() === 'c') {
       ev.preventDefault()
       void doCopyPng()
@@ -1779,6 +2588,8 @@ declare global {
       ) => Promise<Blob>
       /** Export the current state at an exact size, no frame arguments. */
       exportSpec: (outW: number, outH: number) => Promise<Blob>
+      /** The ingested brand kit, independent of which panel is showing. */
+      assets: () => BrandAsset[]
     }
   }
 }
@@ -1791,6 +2602,13 @@ window.__banner = {
   presets: () => RATIO_PRESETS,
   layouts: () => LAYOUTS,
   themes: () => allThemes(),
+  /**
+   * The ingested brand kit, independent of which panel is showing.
+   *
+   * The tray only exists while the assets section is open, so a check that just
+   * wants to know "the upload landed" reads this instead of counting DOM nodes.
+   */
+  assets: () => assets,
   applyRatio,
   setTheme: (id) => store.set({ themeId: id }),
   setLayout: (id) => store.set({ layoutId: id }),
@@ -1815,6 +2633,7 @@ window.__banner = {
       assets: state.assets,
       assetById,
       colorOverrides: state.colorOverrides,
+      edgeFrame: state.edgeFrame,
     })
     const colors = resolveTextColors(theme, layout, state.colorOverrides)
     return `<article class="${classes}" style="${themeVars(theme)};${frameVars(

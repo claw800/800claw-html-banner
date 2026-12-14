@@ -67,6 +67,7 @@ function needsShrink(poster: HTMLElement): boolean {
   const pr = poster.getBoundingClientRect()
   const scale = poster.clientHeight / (pr.height || 1)
   for (const el of poster.querySelectorAll('*')) {
+    if (el.classList.contains('poster-edge')) continue
     const r = el.getBoundingClientRect()
     if (!r.height) continue
     if (r.height >= pr.height * 0.98) continue
@@ -86,6 +87,7 @@ function coverageOf(poster: HTMLElement, frame: Frame): { coverage: number; empt
     for (const child of node.children) {
       const el = child as HTMLElement
       if (el.classList.contains('img-slot--empty')) continue
+      if (el.classList.contains('poster-edge')) continue
       const r = el.getBoundingClientRect()
       if (!r.height) continue
       if (r.height >= pr.height * 0.98) continue

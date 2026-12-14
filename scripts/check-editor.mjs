@@ -9,6 +9,7 @@
 import path from 'node:path'
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { unlockEditor } from './lib/unlock-editor.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const CHROMES = [
@@ -19,11 +20,15 @@ const CHROMES = [
 ]
 
 const { chromium } = await import('playwright')
+const { openLeft } = await import('./lib/left-panel.mjs')
 const exe = CHROMES.find((p) => existsSync(p))
 const browser = await chromium.launch({ headless: true, ...(exe ? { executablePath: exe } : {}) })
 const page = await browser.newPage({ viewport: { width: 1500, height: 900 } })
+await unlockEditor(page)
 await page.goto(process.env.BANNER_URL ?? 'http://127.0.0.1:5411/', { waitUntil: 'networkidle' })
 await page.waitForFunction(() => Boolean(window.__banner?.poster()))
+// The panel folds by default; the copy fields only exist once its section is open.
+await openLeft(page, 'copy')
 
 const problems = []
 const report = {}
@@ -110,6 +115,32 @@ if (radius === '2px' || radius === '0px') problems.push(`canvas still has a shar
 const defaultRatio = await page.evaluate(() => window.__banner.state().ratioId)
 report.defaultRatio = defaultRatio
 if (defaultRatio !== 'wc235') problems.push(`default canvas is ${defaultRatio}, expected wc235`)
+
+// ---------------------------------------------------------------- 7b. copy field order
+// The footer sits directly under the subtitle: both are short single-line supporting
+// lines that get written together, while body and CTA are the longer, later parts of
+// the composition. Ordering them this way keeps the top of the panel to the things
+// most posters always have.
+const fieldOrder = await page.evaluate(() =>
+  Array.from(document.querySelectorAll('#panel-left [data-copy]')).map((el) => el.dataset.copy),
+)
+report.fieldOrder = fieldOrder
+const expectedFields = [
+  'eyebrow',
+  'title',
+  'subtitle',
+  'footer',
+  'body',
+  'cta',
+  'price.currency',
+  'price.value',
+  'price.was',
+  'price.unit',
+  'date',
+]
+if (JSON.stringify(fieldOrder) !== JSON.stringify(expectedFields)) {
+  problems.push(`copy field order is ${fieldOrder.join(' / ')}`)
+}
 
 // ---------------------------------------------------------------- 8. preset select
 // The combination presets moved from the left rail into the topbar, so the order

@@ -31,6 +31,7 @@ const { chromium } = await import('playwright')
 const exe = CHROMES.find((p) => existsSync(p))
 const browser = await chromium.launch({ headless: true, ...(exe ? { executablePath: exe } : {}) })
 const page = await browser.newPage({ viewport: { width: 1500, height: 950 } })
+await unlockEditor(page)
 await page.goto(process.env.BANNER_URL ?? 'http://127.0.0.1:5411/', { waitUntil: 'networkidle' })
 await page.evaluate(() => localStorage.clear())
 await page.reload({ waitUntil: 'networkidle' })
@@ -71,10 +72,8 @@ const chooser = page.waitForEvent('filechooser')
 await page.locator('.stage__toolbar [data-act="upload-image"]').click()
 await (await chooser).setFiles(detailPath)
 await page.waitForTimeout(2000)
-const assetId = await page.evaluate(
-  () => document.querySelector('.tray__item')?.dataset.asset ?? null,
-)
-if (!assetId) problems.push('fixture image did not reach the tray')
+const assetId = await page.evaluate(() => window.__banner.assets()[0]?.id ?? null)
+if (!assetId) problems.push('fixture image did not reach the brand kit')
 
 await page.evaluate((id) => {
   window.__banner.applyRatio('wc235')

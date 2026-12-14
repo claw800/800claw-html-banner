@@ -63,7 +63,10 @@ export const windowLayout: PosterLayout = {
    Growth is still off for this layout because enlarging it would eat the window. */
 .L-window .wn-caption .t-title { font-size: calc(var(--fs-title) * 0.78); line-height: 1.1; }
 .L-window .wn-caption .t-sub { font-size: calc(var(--fs-sub) * 0.9); }
-.L-window .wn-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
+.L-window .wn-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); min-width: 0; }
+/* On a banner the row has almost no room: drop the rule rather than let it squeeze
+   the CTA and footer into wrapping. */
+.L-window.is-strip .wn-foot .hair { display: none; }
 `,
   render(ctx) {
     const logo = optionalSlot(ctx, 'logo', () => logoSlot(ctx, 'logo', 'LOGO', 'wn-logo'))

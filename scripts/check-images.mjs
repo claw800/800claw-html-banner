@@ -9,6 +9,7 @@
 import path from 'node:path'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { unlockEditor } from './lib/unlock-editor.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const CHROMES = [
@@ -22,6 +23,7 @@ const { chromium } = await import('playwright')
 const exe = CHROMES.find((p) => existsSync(p))
 const browser = await chromium.launch({ headless: true, ...(exe ? { executablePath: exe } : {}) })
 const page = await browser.newPage({ viewport: { width: 1500, height: 950 } })
+await unlockEditor(page)
 await page.goto(process.env.BANNER_URL ?? 'http://127.0.0.1:5411/', { waitUntil: 'networkidle' })
 await page.evaluate(() => localStorage.clear())
 await page.reload({ waitUntil: 'networkidle' })
@@ -149,7 +151,9 @@ await fc.setFiles(pngPath)
 await page.waitForTimeout(2000)
 
 report.uploaded = await page.evaluate(() => ({
-  tray: document.querySelectorAll('.tray__item').length,
+  // The tray only exists while the assets section is open, so the count comes from
+  // the ingested brand kit rather than from DOM nodes.
+  tray: window.__banner.assets().length,
   toast: document.getElementById('toast')?.textContent?.trim() ?? null,
   assetsInDb: null,
 }))

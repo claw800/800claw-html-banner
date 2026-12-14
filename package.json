@@ -20,11 +20,16 @@
     "check:colors": "node scripts/check-colors.mjs",
     "check:plain": "node scripts/check-plain.mjs",
     "check:export": "node scripts/check-export.mjs",
+    "check:workspace": "node scripts/check-workspace.mjs",
+    "check:footer": "node scripts/check-footer.mjs",
     "sheet": "node scripts/sheet.mjs",
     "sheet:themes": "node scripts/sheet-themes.mjs",
     "spike:export": "node scripts/spike-export.mjs",
     "verify:dist": "node scripts/verify-dist.mjs",
-    "export": "node scripts/export.mjs"
+    "export": "node scripts/export.mjs",
+    "cf:login": "wrangler login",
+    "cf:pages:deploy": "npm run build && wrangler pages deploy",
+    "cf:pages:deploy:preview": "npm run build && wrangler pages deploy --branch preview"
   },
   "devDependencies": {
     "playwright": "^1.65.2",
